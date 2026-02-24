@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                       String                   @id @default(cuid())
+  email                    String                   @unique
+  name                     String?
+  image                    String?
+  role                     Role?
+  isOnboarded              Boolean                  @default(false)
+  createdAt                DateTime                 @default(now())
+  updatedAt                DateTime                 @updatedAt
+  isActive                 Boolean                  @default(true)
+  clients                  ClientUser[]
+  clientUserInvitations    ClientUserInvitation[]   @relation("ClientUserInviter")
+  conversationReadStatuses ConversationReadStatus[]
+  otpTokens                OtpToken[]
+  superadminInvitations    SuperadminInvitation[]
+
+  @@index([isActive])
+}
+
+model OtpToken {
+  id        String    @id @default(cuid())
+  token     String
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+}
+
+model Client {
+  id                String                 @id @default(cuid())
+  name              String
+  slug              String                 @unique
+  description       String?
+  image             String?
+  settings          Json                   @default("{}")
+  isActive          Boolean                @default(true)
+  evolutionServerId String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  evolutionServer   EvolutionServer?       @relation(fields: [evolutionServerId], references: [id])
+  users             ClientUser[]
+  userInvitations   ClientUserInvitation[]
+  contacts          Contact[]
+  conversations     Conversation[]
+  whatsappInstances WhatsappInstance[]
+
+  @@index([isActive])
+  @@index([evolutionServerId])
+}
+
+model ClientUser {
+  id        String     @id @default(cuid())
+  userId    String
+  clientId  String
+  role      ClientRole @default(operator)
+  createdAt DateTime   @default(now())
+  client    Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([userId])
+  @@index([clientId])
+}
+
+model EvolutionServer {
+  id                String             @id @default(cuid())
+  name              String             @unique
+  url               String
+  apiKey            String
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  allowedIps        String?
+  clients           Client[]
+  whatsappInstances WhatsappInstance[]
+
+  @@index([isActive])
+}
+
+model WhatsappInstance {
+  id                String          @id @default(cuid())
+  instanceId        String          @unique
+  instanceName      String          @unique
+  name              String
+  slug              String
+  phoneNumber       String?
+  profileName       String?
+  profilePictureUrl String?
+  isActive          Boolean         @default(true)
+  isResponseEnabled Boolean         @default(false)
+  clientId          String
+  evolutionServerId String
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  conversations     Conversation[]
+  client            Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  evolutionServer   EvolutionServer @relation(fields: [evolutionServerId], references: [id])
+
+  @@unique([clientId, slug])
+  @@index([clientId])
+  @@index([evolutionServerId])
+}
+
+model SuperadminInvitation {
+  id          String    @id @default(cuid())
+  email       String
+  token       String    @unique
+  expiresAt   DateTime
+  invitedById String
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  name        String?
+  invitedBy   User      @relation(fields: [invitedById], references: [id])
+
+  @@index([email])
+  @@index([token])
+  @@index([expiresAt])
+}
+
+model ClientUserInvitation {
+  id          String     @id @default(cuid())
+  email       String
+  name        String?
+  token       String     @unique
+  role        ClientRole @default(operator)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  clientId    String
+  invitedById String
+  createdAt   DateTime   @default(now())
+  client      Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  invitedBy   User       @relation("ClientUserInviter", fields: [invitedById], references: [id])
+
+  @@index([email])
+  @@index([token])
+  @@index([clientId])
+  @@index([expiresAt])
+}
+
+model Contact {
+  id                String         @id @default(cuid())
+  firstName         String
+  lastName          String?
+  phone             String
+  email             String?
+  isActive          Boolean        @default(true)
+  clientId          String
+  profilePictureUrl String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  client            Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  conversations     Conversation[]
+
+  @@unique([clientId, phone])
+  @@index([clientId])
+  @@index([isActive])
+  @@index([firstName, lastName])
+}
+
+model Conversation {
+  id                 String                   @id @default(cuid())
+  clientId           String
+  contactId          String
+  whatsappInstanceId String?
+  status             ConversationStatus       @default(ACTIVE)
+  lastMessageAt      DateTime?
+  lastInboundAt      DateTime?
+  lastOutboundAt     DateTime?
+  metadata           Json                     @default("{}")
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  client             Client                   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contact            Contact                  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  whatsappInstance   WhatsappInstance?        @relation(fields: [whatsappInstanceId], references: [id], onDelete: SetNull)
+  readStatuses       ConversationReadStatus[]
+  messages           Message[]
+
+  @@unique([clientId, contactId, whatsappInstanceId])
+  @@index([clientId])
+  @@index([contactId])
+  @@index([whatsappInstanceId])
+  @@index([status])
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id                 String        @id @default(cuid())
+  conversationId     String
+  role               MessageRole
+  type               MessageType
+  evolutionMessageId String?       @unique
+  metadata           Json          @default("{}")
+  createdAt          DateTime      @default(now())
+  conversation       Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  parts              MessagePart[]
+
+  @@index([conversationId])
+  @@index([conversationId, createdAt])
+  @@index([role])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model MessagePart {
+  id        String          @id @default(cuid())
+  messageId String
+  type      MessagePartType
+  content   Json
+  order     Int             @default(0)
+  fileUrl   String?
+  fileName  String?
+  fileSize  Int?
+  mimeType  String?
+  createdAt DateTime        @default(now())
+  message   Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@index([type])
+  @@index([order])
+}
+
+model ConversationReadStatus {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  unreadCount    Int          @default(0)
+  lastReadAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId])
+}
+
+enum Role {
+  superadmin
+}
+
+enum ClientRole {
+  admin
+  operator
+}
+
+enum ConversationStatus {
+  ACTIVE
+  ARCHIVED
+  BLOCKED
+}
+
+enum MessageRole {
+  user
+  assistant
+  system
+}
+
+enum MessageType {
+  INBOUND
+  MANUAL
+  EXTERNAL
+  SYSTEM
+}
+
+enum MessagePartType {
+  TEXT
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+}
