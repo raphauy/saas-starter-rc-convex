@@ -13,8 +13,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
-import { Id } from '@/convex/_generated/dataModel'
+import { api } from '@convex/_generated/api'
+import { Id } from '@convex/_generated/dataModel'
 import { UserForm } from "@/components/admin/users/user-form"
 
 export default function EditUserPage() {

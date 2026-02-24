@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ClientsTable } from "@/components/admin/clients/clients-table"
 import { ClientsPageHeader } from "@/components/admin/clients/clients-page-header"

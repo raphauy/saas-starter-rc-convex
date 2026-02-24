@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator"
 import { Plus, Loader2 } from "lucide-react"
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { UsersTable } from "@/components/admin/users/users-table"
 import { PendingInvitations } from "@/components/admin/users/pending-invitations"
 

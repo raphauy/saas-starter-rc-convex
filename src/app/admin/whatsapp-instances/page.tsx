@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { InstancesTableSkeleton } from "./components/instances-table-skeleton"
 import { InstancesTable } from "@/components/admin/whatsapp-instances/instances-table"

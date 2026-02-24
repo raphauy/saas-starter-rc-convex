@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { ClientUsersTable } from '@/components/client/users/client-users-table'
 import { PendingInvitationsList } from '@/components/client/users/pending-invitations-list'
 import { Button } from '@/components/ui/button'

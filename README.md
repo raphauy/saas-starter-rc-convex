@@ -1,6 +1,6 @@
-# SaaS Starter Template
+# SaaS Starter Template (Convex)
 
-A production-ready, multi-tenant SaaS template built with Next.js 16, React 19, Prisma 7, and Neon PostgreSQL. Includes WhatsApp integration via Evolution API, OTP-based authentication, role-based access control, and a complete admin panel.
+A production-ready, multi-tenant SaaS template built with Next.js 16, React 19, and Convex. Includes WhatsApp integration via Evolution API, OTP-based authentication, role-based access control, and a complete admin panel. All data is real-time by default.
 
 ## Tech Stack
 
@@ -8,14 +8,12 @@ A production-ready, multi-tenant SaaS template built with Next.js 16, React 19, 
 |-------|-----------|
 | Framework | Next.js 16 (App Router) + React 19 |
 | Language | TypeScript 5 |
-| Database | PostgreSQL via [Neon](https://neon.tech) (serverless) |
-| ORM | Prisma 7 with `@prisma/adapter-neon` |
-| Auth | NextAuth v5 beta (OTP credentials, JWT sessions) |
+| Backend | [Convex](https://convex.dev) (database, auth, real-time, file storage, scheduling) |
+| Auth | [Convex Auth](https://labs.convex.dev/auth) (OTP via email) |
 | UI | Tailwind CSS 4 + [shadcn/ui](https://ui.shadcn.com) (new-york style) |
 | Forms | React Hook Form + Zod |
 | Data Tables | TanStack React Table |
-| Email | [Resend](https://resend.com) |
-| File Storage | [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) |
+| Email | [Resend](https://resend.com) + [React Email](https://react.email) |
 | WhatsApp | [Evolution API](https://doc.evolution-api.com) |
 | Encryption | AES-256-GCM (for API keys at rest) |
 | Package Manager | pnpm |
@@ -23,60 +21,83 @@ A production-ready, multi-tenant SaaS template built with Next.js 16, React 19, 
 ## Features
 
 - **Multi-tenant architecture** -- Data isolated per client via `clientId` scoping. URL-based routing (`/c/[slug]`).
-- **OTP authentication** -- Passwordless login with email verification codes. No passwords to manage or leak.
+- **Real-time by default** -- All queries are reactive. Conversations, messages, and unread counts update instantly.
+- **OTP authentication** -- Passwordless login with email verification codes via Convex Auth.
 - **Role-based access control** -- Superadmin (platform-wide), Client Admin, and Client Operator roles.
 - **Invitation system** -- Token-based invitations for both superadmins and client users, with email notifications.
 - **WhatsApp integration** -- Connect WhatsApp numbers via Evolution API. Receive and display messages in real-time via webhooks.
 - **Contact management** -- Per-client contact database with automatic creation from incoming WhatsApp messages.
 - **Conversation tracking** -- Centralized message history with read status tracking and unread counts.
 - **Admin dashboard** -- System-wide statistics, user management, client management, and Evolution server configuration.
-- **File uploads** -- Image uploads via Vercel Blob for profiles and client logos.
+- **File uploads** -- Image uploads via Convex file storage for profiles and client logos.
 - **Dark mode** -- Light/dark theme toggle via `next-themes`.
 - **Responsive design** -- Mobile-friendly layouts with collapsible sidebar navigation.
 
 ## Project Structure
 
 ```
+convex/
+├── schema.ts                  # Data model definition
+├── auth.ts                    # Convex Auth configuration
+├── auth.config.ts             # Auth providers config
+├── users.ts                   # User queries + mutations
+├── clients.ts                 # Client queries + mutations
+├── clientUsers.ts             # Multi-tenant memberships
+├── contacts.ts                # Contact management
+├── conversations.ts           # Conversations (real-time)
+├── messages.ts                # Messages
+├── conversationReadStatuses.ts
+├── whatsappInstances.ts       # WhatsApp instance management
+├── evolutionServers.ts        # Evolution API servers
+├── invitations.ts             # Superadmin invitations
+├── clientUserInvitations.ts   # Client user invitations
+├── emails.ts                  # Email sending actions (Resend)
+├── files.ts                   # File upload/storage
+├── webhooks.ts                # Webhook processing
+├── adminStats.ts              # Admin statistics
+├── systemConfig.ts            # System configuration
+├── seed.ts                    # Database seeding
+├── http.ts                    # HTTP endpoints (Convex Auth)
+└── lib/
+    ├── auth.ts                # Auth helpers (requireUser, requireClientAdmin, etc.)
+    └── ResendOTP.ts           # OTP email provider
+
 src/
 ├── app/
-│   ├── (root)             # Landing page
-│   ├── login/             # OTP authentication
-│   ├── profile/           # User profile management
+│   ├── (root)                 # Landing page
+│   ├── login/                 # OTP authentication
+│   ├── profile/               # User profile management
 │   ├── invite/
-│   │   ├── [token]/       # Superadmin invitation acceptance
-│   │   └── client/[token] # Client user invitation acceptance
-│   ├── c/[slug]/          # Client dashboard (multi-tenant)
-│   │   ├── contacts/      # Contact management
-│   │   ├── conversations/ # Message conversations
-│   │   ├── whatsapp/      # WhatsApp instances
-│   │   ├── users/         # Client user management
-│   │   └── settings/      # Client settings
-│   ├── admin/             # Superadmin panel
-│   │   ├── users/         # User management
-│   │   ├── clients/       # Client management
-│   │   ├── evolution-servers/  # Evolution API servers
-│   │   ├── whatsapp-instances/ # Global instances view
-│   │   └── settings/      # System settings
+│   │   ├── [token]/           # Superadmin invitation acceptance
+│   │   └── client/[token]     # Client user invitation acceptance
+│   ├── c/[slug]/              # Client dashboard (multi-tenant)
+│   │   ├── contacts/          # Contact management
+│   │   ├── conversations/     # Message conversations
+│   │   ├── whatsapp/          # WhatsApp instances
+│   │   ├── users/             # Client user management
+│   │   └── settings/          # Client settings
+│   ├── admin/                 # Superadmin panel
+│   │   ├── users/             # User management
+│   │   ├── clients/           # Client management
+│   │   ├── evolution-servers/ # Evolution API servers
+│   │   ├── whatsapp-instances/# Global instances view
+│   │   └── settings/          # System settings
 │   └── api/
-│       ├── auth/          # NextAuth endpoints
-│       └── webhooks/      # Evolution API webhooks
+│       └── webhooks/          # Evolution API webhooks
 ├── components/
-│   ├── ui/                # shadcn/ui components
-│   ├── admin/             # Admin panel components
-│   ├── client/            # Client dashboard components
-│   ├── shared/            # Reusable components (data-table, image-upload, etc.)
-│   ├── emails/            # React Email templates
-│   └── profile/           # Profile form
-├── services/              # Business logic (Prisma access layer)
+│   ├── ui/                    # shadcn/ui components
+│   ├── admin/                 # Admin panel components
+│   ├── client/                # Client dashboard components
+│   ├── shared/                # Reusable components (data-table, image-upload, etc.)
+│   ├── emails/                # React Email templates
+│   ├── providers/             # ConvexClientProvider
+│   └── profile/               # Profile form
 ├── lib/
-│   ├── auth.ts            # NextAuth configuration
-│   ├── client-auth.ts     # Tenant access verification
-│   ├── prisma.ts          # Prisma client with Neon adapter
-│   ├── encryption.ts      # AES-256-GCM encrypt/decrypt
-│   ├── evolution-api/     # Evolution API client library
-│   └── validations/       # Zod schemas
-├── hooks/                 # Custom React hooks
-└── types/                 # TypeScript type definitions
+│   ├── evolution-api/         # Evolution API client library
+│   ├── validations/           # Zod schemas
+│   └── utils.ts               # Utility functions
+├── hooks/                     # Custom React hooks
+└── types/                     # TypeScript type definitions
 ```
 
 ## Getting Started
@@ -85,66 +106,63 @@ src/
 
 - Node.js 18+
 - pnpm
-- A [Neon](https://neon.tech) PostgreSQL database (or any PostgreSQL instance)
+- A [Convex](https://convex.dev) account (free tier available)
 
 ### 1. Clone and install
 
 ```bash
 git clone <repo-url>
-cd saas-starter-rc-neon
+cd saas-starter-rc-convex
 pnpm install
 ```
 
-### 2. Configure environment
+### 2. Initialize Convex
 
 ```bash
-cp .env.example .env.local
+npx convex dev
 ```
 
-Edit `.env.local` with your values:
+This will prompt you to create a Convex project and generate your `.env.local` with `CONVEX_DEPLOYMENT` and `NEXT_PUBLIC_CONVEX_URL`.
+
+### 3. Configure environment variables
+
+Set these in the Convex dashboard (Settings > Environment Variables) or via CLI:
+
+```bash
+npx convex env set RESEND_API_KEY "re_xxxxxxxxxxxx"
+npx convex env set EMAIL_FROM "noreply@yourdomain.com"
+npx convex env set APP_NAME "My SaaS"
+npx convex env set ENCRYPTION_KEY "64-hex-characters-here"  # openssl rand -hex 32
+```
+
+Your `.env.local` only needs the Convex connection (auto-generated):
 
 ```env
-# Application
-APP_NAME="My SaaS"
-
-# Database (Neon PostgreSQL)
-DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
-
-# Auth (generate with: openssl rand -base64 32)
-AUTH_SECRET="your-random-secret"
-AUTH_URL="http://localhost:3000"
-
-# Encryption (generate with: openssl rand -hex 32)
-ENCRYPTION_KEY="64-hex-characters-here"
-
-# Email (https://resend.com)
-RESEND_API_KEY="re_xxxxxxxxxxxx"
-EMAIL_FROM="noreply@yourdomain.com"
-
-# File storage (https://vercel.com/docs/storage/vercel-blob)
-BLOB_READ_WRITE_TOKEN="vercel_blob_xxxxxxxxxxxx"
-```
-
-> In development, OTP codes are printed to the console instead of sending emails. No `RESEND_API_KEY` needed locally.
-
-### 3. Set up the database
-
-```bash
-pnpm db:migrate    # Run migrations
+CONVEX_DEPLOYMENT=dev:your-deployment-name
+NEXT_PUBLIC_CONVEX_URL=https://your-deployment-name.convex.cloud
 ```
 
 ### 4. Seed initial data (optional)
 
 ```bash
-pnpm dlx tsx prisma/seed.ts
+npx convex run seed:seed
 ```
 
-This creates a default superadmin user.
+This creates a default superadmin user and a demo client.
+
+To promote an existing user to superadmin:
+
+```bash
+npx convex run seed:promoteSuperadmin '{"email": "user@example.com"}'
+```
 
 ### 5. Start developing
 
+Run both processes (in separate terminals):
+
 ```bash
-pnpm dev
+npx convex dev       # Convex backend (watches for changes)
+pnpm dev             # Next.js frontend
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
@@ -153,44 +171,38 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Command | Description |
 |---------|-------------|
-| `pnpm dev` | Start development server |
+| `pnpm dev` | Start Next.js development server |
 | `pnpm build` | Build for production |
 | `pnpm start` | Start production server |
 | `pnpm typecheck` | Run TypeScript type checking |
 | `pnpm lint` | Run ESLint |
-| `pnpm db:generate` | Generate Prisma client |
-| `pnpm db:migrate` | Run database migrations |
-| `pnpm db:push` | Push schema to database (no migration) |
-| `pnpm db:studio` | Open Prisma Studio |
+| `npx convex dev` | Start Convex dev server (watches for changes) |
+| `npx convex run seed:seed` | Seed database with initial data |
+| `npx convex env set KEY value` | Set environment variable in Convex |
 
 ## Architecture
 
 ### Multi-tenancy
 
-All tenant data is scoped by `clientId`. Access is verified at the route level using:
+All tenant data is scoped by `clientId`. Access is verified in Convex functions using:
 
-- `requireClientMember(slug)` -- Ensures the user belongs to the client
-- `requireClientAdmin(slug)` -- Ensures the user is an admin of the client
+- `requireClientMember(ctx, slug)` -- Ensures the user belongs to the client
+- `requireClientAdmin(ctx, slug)` -- Ensures the user is an admin of the client
+- `requireSuperadmin(ctx)` -- Ensures the user is a superadmin
 
-Superadmins bypass these checks and have access to all clients.
+Superadmins bypass client checks and have access to all clients.
 
-### Services Pattern
+### Convex Functions
 
-Business logic lives in `src/services/`. Services are plain functions (never classes) and are the only layer that accesses Prisma directly.
+Business logic lives in `convex/*.ts` as queries, mutations, and actions:
 
 ```
-Route/Action -> Service -> Prisma -> Database
+Frontend (useQuery/useMutation) -> Convex Function -> Convex Database
 ```
 
-### Server Actions
-
-All mutations use Next.js Server Actions with a consistent return type:
-
-```typescript
-type ActionResult<T = void> =
-  | { success: true; data?: T }
-  | { success: false; error: string }
-```
+- **Queries**: Read-only, automatically reactive (real-time updates)
+- **Mutations**: Read-write, transactional
+- **Actions**: Side effects (email sending, external API calls). Use `"use node"` for Node.js APIs.
 
 ### Data Model
 
@@ -205,9 +217,9 @@ User (global)
 ### Authentication Flow
 
 1. User enters email
-2. Server generates a 6-digit OTP and sends it via email (or logs to console in dev)
+2. Convex Auth generates a 6-digit OTP and sends it via Resend
 3. User enters OTP code
-4. Server verifies OTP and creates a JWT session
+4. Convex Auth verifies OTP and creates a session
 5. User is redirected based on role (superadmin -> `/admin`, client user -> `/c/[slug]`)
 
 ### WhatsApp Integration
@@ -222,17 +234,20 @@ The platform connects to WhatsApp via [Evolution API](https://doc.evolution-api.
 
 ## Deployment
 
-Optimized for deployment on [Vercel](https://vercel.com):
+### Vercel + Convex (recommended)
 
-1. Connect your repository to Vercel
-2. Set all environment variables from `.env.example`
-3. Vercel auto-detects Next.js and deploys
+1. Deploy Convex to production: `npx convex deploy`
+2. Connect your repository to Vercel
+3. Set `CONVEX_DEPLOYMENT` and `NEXT_PUBLIC_CONVEX_URL` in Vercel environment variables (use production values from `npx convex deploy`)
+4. Set all other env vars in the Convex dashboard for the production deployment
+5. Deploy
 
-For other platforms, ensure:
+### Other platforms
+
 - Node.js 18+ runtime
-- PostgreSQL database accessible from the server
 - `pnpm build` as the build command
 - `pnpm start` as the start command
+- Convex runs as a managed service -- no database hosting needed
 
 ## License
 

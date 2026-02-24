@@ -32,8 +32,8 @@ import {
 import { MoreHorizontal, Pencil, Power, Eye, ExternalLink } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useMutation } from "convex/react"
-import { api } from "@/convex/_generated/api"
-import { Id } from "@/convex/_generated/dataModel"
+import { api } from "@convex/_generated/api"
+import { Id } from "@convex/_generated/dataModel"
 import { toast } from "sonner"
 
 function getInitials(name: string): string {

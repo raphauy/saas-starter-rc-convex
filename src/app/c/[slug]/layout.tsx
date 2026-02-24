@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { AppSidebar, primaryNavItems } from '@/components/client/app-sidebar'
 import { MobileNavigation } from '@/components/client/mobile-navigation'
 import { TooltipProvider } from '@/components/ui/tooltip'

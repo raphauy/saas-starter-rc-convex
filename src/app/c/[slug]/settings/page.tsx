@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { ClientSettingsForm } from '@/components/client/client-settings-form'
 import { Loader2 } from 'lucide-react'
 

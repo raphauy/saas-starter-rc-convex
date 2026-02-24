@@ -12,8 +12,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useMutation } from "convex/react"
-import { api } from "@/convex/_generated/api"
-import { Id } from "@/convex/_generated/dataModel"
+import { api } from "@convex/_generated/api"
+import { Id } from "@convex/_generated/dataModel"
 import { toast } from "sonner"
 
 interface User {

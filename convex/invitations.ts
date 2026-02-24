@@ -75,7 +75,7 @@ export const create = mutation({
     // Check for pending invitation
     const existingInvitations = await ctx.db
       .query("superadminInvitations")
-      .withIndex("email", (q) => q.eq("email", args.email))
+      .withIndex("by_email", (q) => q.eq("email", args.email))
       .collect();
 
     const now = Date.now();

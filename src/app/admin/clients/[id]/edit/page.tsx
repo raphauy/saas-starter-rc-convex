@@ -14,8 +14,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { ClientForm } from "@/components/admin/clients/client-form"
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
-import { Id } from '@/convex/_generated/dataModel'
+import { api } from '@convex/_generated/api'
+import { Id } from '@convex/_generated/dataModel'
 
 export default function EditClientPage() {
   const params = useParams()

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { fetchAction } from "convex/nextjs"
-import { api } from "@/convex/_generated/api"
+import { api } from "@convex/_generated/api"
 import {
   validateWebhookOrigin,
   getClientIp,

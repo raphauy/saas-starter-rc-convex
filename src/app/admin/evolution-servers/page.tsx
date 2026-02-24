@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { ServersTable } from "@/components/admin/evolution-servers/servers-table"
 
 export default function AdminEvolutionServersPage() {

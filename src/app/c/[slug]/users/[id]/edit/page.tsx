@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { ClientUserEditForm } from '@/components/client/users/client-user-edit-form'
 import { Button } from '@/components/ui/button'
 import {

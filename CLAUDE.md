@@ -35,6 +35,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Node.js-dependent code uses `"use node"` directive (e.g., `convex/emails.ts`)
 - No server actions — frontend calls Convex functions directly via `useQuery`/`useMutation`
 
+### Import Aliases
+- `@/*` → `./src/*` (Next.js source code)
+- `@convex/_generated/*` → `./convex/_generated/*` (Convex generated types)
+- In `src/` files, import Convex API as `from '@convex/_generated/api'` (NOT `@/convex/`)
+- The `convex/` directory is excluded from Next.js typecheck (has its own tsconfig)
+
 ### Key Patterns
 - `'use client'` components with `useQuery`/`useMutation` from `convex/react`
 - Real-time reactivity — data updates automatically, no `revalidatePath` needed

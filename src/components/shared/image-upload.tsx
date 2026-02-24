@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import Image from "next/image"
 import { Upload, X, Loader2 } from "lucide-react"
 import { useMutation } from "convex/react"
-import { api } from "@/convex/_generated/api"
+import { api } from "@convex/_generated/api"
 import { cn } from "@/lib/utils"
 
 interface ImageUploadProps {

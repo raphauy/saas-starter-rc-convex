@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
-import { Id } from '@/convex/_generated/dataModel'
+import { api } from '@convex/_generated/api'
+import { Id } from '@convex/_generated/dataModel'
 import { ClientStats } from "@/components/admin/clients/client-stats"
 import { ClientUsersList } from "@/components/admin/clients/client-users-list"
 import { DeleteClientButton } from "@/components/admin/clients/delete-client-button"

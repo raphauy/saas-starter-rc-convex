@@ -2,11 +2,11 @@
 
 import { useParams } from 'next/navigation'
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { MessageCircle, ArrowLeft, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import type { Id } from '@/convex/_generated/dataModel'
+import type { Id } from '@convex/_generated/dataModel'
 
 export default function ConversationDetailPage() {
   const { slug, id } = useParams<{ slug: string; id: string }>()

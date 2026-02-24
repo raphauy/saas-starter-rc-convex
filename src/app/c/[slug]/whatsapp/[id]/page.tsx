@@ -3,12 +3,12 @@
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from 'convex/react'
-import { api } from '@/convex/_generated/api'
+import { api } from '@convex/_generated/api'
 import { ChevronLeft, Smartphone, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import type { Id } from '@/convex/_generated/dataModel'
+import type { Id } from '@convex/_generated/dataModel'
 
 export default function InstancePage() {
   const { slug, id } = useParams<{ slug: string; id: string }>()
