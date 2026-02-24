@@ -9,7 +9,12 @@ import { ClientSelector } from './client-selector'
 import { UserAvatar } from './user-avatar'
 import { primaryNavItems } from './navigation-config'
 import { useMounted } from '@/hooks/use-mounted'
-import type { ClientBasic } from '@/services/user-service'
+interface ClientBasic {
+  _id: string
+  name: string
+  slug: string
+  image?: string | null
+}
 
 interface AppSidebarProps {
   currentClient: ClientBasic

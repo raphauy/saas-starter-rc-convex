@@ -1,7 +1,12 @@
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { MessageStats } from "@/services/admin-stats-service"
+interface MessageStats {
+  today: number
+  thisWeek: number
+  thisMonth: number
+  total: number
+}
 
 interface MessagesChartProps {
   stats: MessageStats

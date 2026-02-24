@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import {
   Table,
   TableBody,
@@ -34,10 +36,6 @@ import { MoreHorizontal, Pencil, Trash2, ShieldCheck, ShieldOff } from "lucide-r
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 import { toast } from "sonner"
-import {
-  updateClientUserRoleAction,
-  removeClientUserAction,
-} from "@/app/c/[slug]/users/actions"
 
 interface ClientUser {
   id: string
@@ -75,6 +73,9 @@ export function ClientUsersTable({
     user: ClientUser | null
   }>({ open: false, user: null })
 
+  const updateRole = useMutation(api.clientUsers.updateRole)
+  const removeUser = useMutation(api.clientUsers.remove)
+
   const handleRoleChange = async (
     clientUser: ClientUser,
     newRole: "admin" | "operator"
@@ -94,18 +95,16 @@ export function ClientUsersTable({
     setIsLoading(true)
 
     try {
-      const result = await updateClientUserRoleAction(slug, clientUser.id, newRole)
-
-      if (result.success) {
-        toast.success(
-          `Rol actualizado a ${newRole === "admin" ? "Administrador" : "Operador"}`
-        )
-        router.refresh()
-      } else {
-        toast.error(result.error || "Error al actualizar el rol")
-      }
-    } catch {
-      toast.error("Error al actualizar el rol")
+      await updateRole({
+        clientUserId: clientUser.id as any,
+        slug,
+        newRole,
+      })
+      toast.success(
+        `Rol actualizado a ${newRole === "admin" ? "Administrador" : "Operador"}`
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al actualizar el rol")
     } finally {
       setIsLoading(false)
     }
@@ -119,16 +118,13 @@ export function ClientUsersTable({
     setIsLoading(true)
 
     try {
-      const result = await removeClientUserAction(slug, clientUser.id)
-
-      if (result.success) {
-        toast.success("Usuario eliminado del cliente")
-        router.refresh()
-      } else {
-        toast.error(result.error || "Error al eliminar el usuario")
-      }
-    } catch {
-      toast.error("Error al eliminar el usuario")
+      await removeUser({
+        clientUserId: clientUser.id as any,
+        slug,
+      })
+      toast.success("Usuario eliminado del cliente")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al eliminar el usuario")
     } finally {
       setIsLoading(false)
       setDeleteDialog({ open: false, user: null })

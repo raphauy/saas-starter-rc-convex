@@ -21,7 +21,12 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMounted } from '@/hooks/use-mounted'
-import type { ClientBasic } from '@/services/user-service'
+interface ClientBasic {
+  _id: string
+  name: string
+  slug: string
+  image?: string | null
+}
 
 const RECENT_CLIENTS_KEY = 'saas_recent_clients'
 const MAX_RECENT_CLIENTS = 3
@@ -206,7 +211,7 @@ export function ClientSelector({
               <CommandGroup heading="Recientes">
                 {recentClients.map((client) => (
                   <CommandItem
-                    key={client.id}
+                    key={client._id}
                     value={client.slug}
                     onSelect={() => handleSelectClient(client)}
                   >
@@ -226,7 +231,7 @@ export function ClientSelector({
               <CommandGroup heading="Todos">
                 {otherClients.map((client) => (
                   <CommandItem
-                    key={client.id}
+                    key={client._id}
                     value={client.slug}
                     onSelect={() => handleSelectClient(client)}
                   >

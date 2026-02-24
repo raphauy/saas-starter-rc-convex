@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import {
   Form,
   FormControl,
@@ -21,7 +23,6 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Loader2, Save, ShieldCheck, User } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { updateClientUserRoleAction } from "@/app/c/[slug]/users/actions"
 
 const updateClientUserRoleSchema = z.object({
   role: z.enum(["admin", "operator"]),
@@ -52,6 +53,7 @@ export function ClientUserEditForm({
 }: ClientUserEditFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const updateRole = useMutation(api.clientUsers.updateRole)
 
   const form = useForm<UpdateClientUserRoleData>({
     resolver: zodResolver(updateClientUserRoleSchema),
@@ -67,7 +69,7 @@ export function ClientUserEditForm({
     }
 
     if (currentRole === "admin" && data.role === "operator" && isLastAdmin) {
-      toast.error("No puedes quitar el rol de admin al último administrador")
+      toast.error("No puedes quitar el rol de admin al ultimo administrador")
       return
     }
 
@@ -79,17 +81,15 @@ export function ClientUserEditForm({
     setIsLoading(true)
 
     try {
-      const result = await updateClientUserRoleAction(slug, clientUserId, data.role)
-
-      if (result.success) {
-        toast.success("Rol actualizado correctamente")
-        router.push(`/c/${slug}/users`)
-        router.refresh()
-      } else {
-        toast.error(result.error || "Error al actualizar el rol")
-      }
-    } catch {
-      toast.error("Error al actualizar el rol")
+      await updateRole({
+        clientUserId: clientUserId as any,
+        slug,
+        newRole: data.role,
+      })
+      toast.success("Rol actualizado correctamente")
+      router.push(`/c/${slug}/users`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al actualizar el rol")
     } finally {
       setIsLoading(false)
     }
@@ -180,7 +180,7 @@ export function ClientUserEditForm({
                     <div className="flex-1">
                       <div className="font-semibold">Administrador</div>
                       <div className="text-sm text-muted-foreground">
-                        Acceso completo, puede gestionar usuarios y configuración
+                        Acceso completo, puede gestionar usuarios y configuracion
                       </div>
                     </div>
                   </Label>
@@ -193,7 +193,7 @@ export function ClientUserEditForm({
               )}
               {isLastAdmin && currentRole === "admin" && !isSelf && (
                 <FormDescription className="text-amber-600">
-                  Este es el último administrador, no puede ser degradado a operador
+                  Este es el ultimo administrador, no puede ser degradado a operador
                 </FormDescription>
               )}
               <FormMessage />

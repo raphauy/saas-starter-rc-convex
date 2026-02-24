@@ -1,7 +1,9 @@
-import { auth } from "@/lib/auth"
-import { redirect } from "next/navigation"
-import { getClientInvitationByToken } from "@/services/client-user-invitation-service"
-import { getUserByEmail } from "@/services/user-service"
+"use client"
+
+import { useQuery } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { useRouter } from "next/navigation"
+import { Loader2 } from "lucide-react"
 import { ClientInviteValid } from "./client-invite-valid"
 import { ClientInviteExpired } from "./client-invite-expired"
 import { ClientInviteNotFound } from "./client-invite-not-found"
@@ -11,53 +13,107 @@ interface ClientInviteAcceptanceProps {
   token: string
 }
 
-export async function ClientInviteAcceptance({ token }: ClientInviteAcceptanceProps) {
-  const invitation = await getClientInvitationByToken(token)
+export function ClientInviteAcceptance({ token }: ClientInviteAcceptanceProps) {
+  const invitation = useQuery(api.clientUserInvitations.getByToken, { token })
+  const currentUser = useQuery(api.users.currentUser)
+  const router = useRouter()
 
-  if (!invitation) {
+  // Still loading
+  if (invitation === undefined || currentUser === undefined) {
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-muted-foreground">{"Cargando invitaci\u00f3n..."}</p>
+      </div>
+    )
+  }
+
+  // Invitation not found
+  if (invitation === null) {
     return <ClientInviteNotFound />
   }
 
+  // Already accepted
   if (invitation.acceptedAt) {
-    return <ClientInviteAlreadyAccepted invitation={invitation} />
+    return (
+      <ClientInviteAlreadyAccepted
+        invitation={{
+          email: invitation.email,
+          client: {
+            name: invitation.client?.name ?? "",
+            slug: invitation.client?.slug ?? "",
+          },
+          invitedBy: {
+            name: invitation.invitedBy?.name ?? null,
+            email: invitation.invitedBy?.email ?? "",
+          },
+        }}
+      />
+    )
   }
 
-  if (invitation.expiresAt < new Date()) {
-    return <ClientInviteExpired invitation={invitation} />
+  // Expired
+  if (invitation.expiresAt < Date.now()) {
+    return (
+      <ClientInviteExpired
+        invitation={{
+          email: invitation.email,
+          client: {
+            name: invitation.client?.name ?? "",
+          },
+          invitedBy: {
+            name: invitation.invitedBy?.name ?? null,
+            email: invitation.invitedBy?.email ?? "",
+          },
+        }}
+      />
+    )
   }
 
-  const session = await auth()
-
-  if (!session?.user) {
+  // Not authenticated - redirect to login
+  if (currentUser === null) {
     const loginUrl = `/login?email=${encodeURIComponent(invitation.email)}&callbackUrl=${encodeURIComponent(`/invite/client/${token}`)}`
-    redirect(loginUrl)
+    router.push(loginUrl)
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-muted-foreground">{"Redirigiendo al inicio de sesi\u00f3n..."}</p>
+      </div>
+    )
   }
 
-  if (session.user.email !== invitation.email) {
+  // Wrong user
+  if (currentUser.email !== invitation.email) {
     const loginUrl = `/login?email=${encodeURIComponent(invitation.email)}&callbackUrl=${encodeURIComponent(`/invite/client/${token}`)}`
-    redirect(loginUrl)
+    router.push(loginUrl)
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-muted-foreground">{"Redirigiendo al inicio de sesi\u00f3n..."}</p>
+      </div>
+    )
   }
 
-  const existingUser = await getUserByEmail(invitation.email)
-
-  if (!existingUser) {
-    const loginUrl = `/login?email=${encodeURIComponent(invitation.email)}&callbackUrl=${encodeURIComponent(`/invite/client/${token}`)}`
-    redirect(loginUrl)
-  }
-
+  // Valid invitation, correct user
   return (
     <ClientInviteValid
       invitation={{
-        ...invitation,
+        id: invitation._id,
         token,
+        email: invitation.email,
+        role: invitation.role as "admin" | "operator",
+        client: {
+          id: invitation.client?._id ?? "",
+          name: invitation.client?.name ?? "",
+          slug: invitation.client?.slug ?? "",
+          image: invitation.client?.image ?? null,
+        },
+        invitedBy: {
+          name: invitation.invitedBy?.name ?? null,
+          email: invitation.invitedBy?.email ?? "",
+        },
+        expiresAt: new Date(invitation.expiresAt),
       }}
-      userState={{
-        isAuthenticated: true,
-        isCorrectUser: true,
-        hasAccount: true,
-        user: existingUser,
-      }}
-      session={session}
     />
   )
 }

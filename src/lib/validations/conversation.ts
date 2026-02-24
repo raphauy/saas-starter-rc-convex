@@ -1,26 +1,25 @@
 import { z } from 'zod'
-import { ConversationStatus } from '@prisma/client'
 
 export const conversationFiltersSchema = z.object({
   search: z.string().optional(),
-  status: z.nativeEnum(ConversationStatus).optional(),
-  whatsappInstanceId: z.string().cuid().optional(),
+  status: z.enum(['active', 'archived', 'closed']).optional(),
+  whatsappInstanceId: z.string().optional(),
 })
 
 export const conversationPaginationSchema = z.object({
   limit: z.coerce.number().int().positive().max(50).default(20),
-  cursor: z.string().cuid().optional(),
+  cursor: z.string().optional(),
 })
 
 export const updateConversationSchema = z.object({
-  status: z.nativeEnum(ConversationStatus).optional(),
+  status: z.enum(['active', 'archived', 'closed']).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 export const getOrCreateConversationSchema = z.object({
-  clientId: z.string().cuid(),
-  contactId: z.string().cuid(),
-  whatsappInstanceId: z.string().cuid(),
+  clientId: z.string(),
+  contactId: z.string(),
+  whatsappInstanceId: z.string(),
 })
 
 export type ConversationFiltersInput = z.infer<typeof conversationFiltersSchema>

@@ -1,23 +1,38 @@
-import { requireClientAdmin } from "@/lib/client-auth"
-import { getClientBySlug } from "@/services/client-service"
-import { ClientSettingsForm } from "@/components/client/client-settings-form"
+'use client'
 
-interface SettingsPageProps {
-  params: Promise<{ slug: string }>
-}
+import { useParams } from 'next/navigation'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { ClientSettingsForm } from '@/components/client/client-settings-form'
+import { Loader2 } from 'lucide-react'
 
-export default async function SettingsPage({ params }: SettingsPageProps) {
-  const { slug } = await params
-  const { client: authClient } = await requireClientAdmin(slug)
+export default function SettingsPage() {
+  const { slug } = useParams<{ slug: string }>()
+  const client = useQuery(api.clients.getBySlug, { slug })
 
-  // Fetch full client to get description and image
-  const fullClient = await getClientBySlug(slug)
+  if (client === undefined) {
+    return (
+      <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </main>
+    )
+  }
+
+  if (!client) {
+    return (
+      <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
+        <p className="text-muted-foreground">Cliente no encontrado</p>
+      </main>
+    )
+  }
 
   return (
     <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Configuración</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Configuracion</h1>
           <p className="text-muted-foreground">
             Configura las opciones del cliente
           </p>
@@ -25,11 +40,11 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
 
         <ClientSettingsForm
           client={{
-            id: authClient.id,
-            name: authClient.name,
-            slug: authClient.slug,
-            description: fullClient?.description ?? null,
-            image: fullClient?.image ?? null,
+            id: client._id,
+            name: client.name,
+            slug: client.slug,
+            description: client.description ?? null,
+            image: client.image ?? null,
           }}
         />
       </div>

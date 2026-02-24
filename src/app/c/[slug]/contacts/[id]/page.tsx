@@ -1,25 +1,31 @@
-import { notFound } from 'next/navigation'
+'use client'
+
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { requireClientMember } from '@/lib/client-auth'
-import { getContactById } from '@/services/contact-service'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Mail, Phone } from 'lucide-react'
+import { ArrowLeft, Mail, Phone, Loader2 } from 'lucide-react'
+import type { Id } from '@/convex/_generated/dataModel'
 
-interface ContactDetailPageProps {
-  params: Promise<{ slug: string; id: string }>
-}
+export default function ContactDetailPage() {
+  const { slug, id } = useParams<{ slug: string; id: string }>()
 
-export default async function ContactDetailPage({ params }: ContactDetailPageProps) {
-  const { slug, id } = await params
+  const contact = useQuery(api.contacts.getById, {
+    slug,
+    contactId: id as Id<"contacts">,
+  })
 
-  const { client } = await requireClientMember(slug)
-
-  const contact = await getContactById(id, client.id)
-
-  if (!contact) {
-    notFound()
+  if (contact === undefined) {
+    return (
+      <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </main>
+    )
   }
 
   return (

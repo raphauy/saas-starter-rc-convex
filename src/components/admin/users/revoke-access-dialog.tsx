@@ -11,7 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { revokeSuperadminAction } from "@/app/admin/users/actions"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { toast } from "sonner"
 
 interface User {
@@ -38,17 +40,21 @@ export function RevokeAccessDialog({
 }: RevokeAccessDialogProps) {
   const [isRevoking, setIsRevoking] = useState(false)
 
+  const updateUser = useMutation(api.users.updateUser)
+
   const handleRevoke = async () => {
     if (!user) return
 
     setIsRevoking(true)
-    const result = await revokeSuperadminAction(user.id)
-
-    if (result.success) {
-      toast.success(`Se revocó el acceso superadmin de ${user.name || user.email}`)
+    try {
+      await updateUser({
+        userId: user.id as Id<"users">,
+        role: null,
+      })
+      toast.success(`Se revoco el acceso superadmin de ${user.name || user.email}`)
       onSuccess()
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error")
     }
 
     setIsRevoking(false)
@@ -60,14 +66,14 @@ export function RevokeAccessDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Revocar acceso superadmin</AlertDialogTitle>
           <AlertDialogDescription>
-            Esta acción revocará el acceso de superadmin a{" "}
-            <strong>{user?.name || user?.email}</strong>. El usuario ya no podrá
-            acceder al panel de administración.
+            Esta accion revocara el acceso de superadmin a{" "}
+            <strong>{user?.name || user?.email}</strong>. El usuario ya no podra
+            acceder al panel de administracion.
             {(user?._count?.clients ?? 0) > 0 && (
               <>
                 <br />
                 <br />
-                El usuario seguirá teniendo acceso a los clientes donde esté asignado.
+                El usuario seguira teniendo acceso a los clientes donde este asignado.
               </>
             )}
           </AlertDialogDescription>

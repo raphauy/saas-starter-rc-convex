@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useQuery, useMutation } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -20,10 +22,6 @@ import {
   sendTimeLimitSchema,
   type SendTimeLimitInput,
 } from '@/lib/validations/system-config'
-import {
-  getSendTimeLimitAction,
-  updateSendTimeLimitAction,
-} from '@/app/admin/settings/actions'
 
 const TIMEZONE = 'America/Montevideo'
 
@@ -31,8 +29,11 @@ const hours = Array.from({ length: 24 }, (_, i) => i)
 const minutes = [0, 15, 30, 45]
 
 export function SendTimeLimitForm() {
-  const [isPending, startTransition] = useTransition()
-  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const configData = useQuery(api.systemConfig.get, { key: 'sendTimeLimit' })
+  const setConfig = useMutation(api.systemConfig.set)
+
+  const config = configData as { enabled: boolean; startHour: number; startMinute: number; endHour: number; endMinute: number } | null
 
   const {
     watch,
@@ -43,12 +44,19 @@ export function SendTimeLimitForm() {
   } = useForm<SendTimeLimitInput>({
     resolver: zodResolver(sendTimeLimitSchema),
     defaultValues: {
-      enabled: false,
-      startHour: 8,
-      startMinute: 0,
-      endHour: 19,
-      endMinute: 0,
+      enabled: config?.enabled ?? false,
+      startHour: config?.startHour ?? 8,
+      startMinute: config?.startMinute ?? 0,
+      endHour: config?.endHour ?? 19,
+      endMinute: config?.endMinute ?? 0,
     },
+    values: config ? {
+      enabled: config.enabled,
+      startHour: config.startHour,
+      startMinute: config.startMinute,
+      endHour: config.endHour,
+      endMinute: config.endMinute,
+    } : undefined,
   })
 
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -58,34 +66,20 @@ export function SendTimeLimitForm() {
   const endHour = watch('endHour')
   const endMinute = watch('endMinute')
 
-  useEffect(() => {
-    async function loadConfig() {
-      const result = await getSendTimeLimitAction()
-      if (result.success && result.data) {
-        setValue('enabled', result.data.enabled)
-        setValue('startHour', result.data.startHour)
-        setValue('startMinute', result.data.startMinute)
-        setValue('endHour', result.data.endHour)
-        setValue('endMinute', result.data.endMinute)
-      }
-      setIsLoading(false)
+  const onSubmit = async (data: SendTimeLimitInput) => {
+    setIsSubmitting(true)
+    try {
+      await setConfig({ key: 'sendTimeLimit', value: data })
+      toast.success('Configuracion guardada')
+      reset(data)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Error')
+    } finally {
+      setIsSubmitting(false)
     }
-    loadConfig()
-  }, [setValue])
-
-  const onSubmit = (data: SendTimeLimitInput) => {
-    startTransition(async () => {
-      const result = await updateSendTimeLimitAction(data)
-      if (result.success) {
-        toast.success('Configuración guardada')
-        reset(data)
-      } else {
-        toast.error(result.error)
-      }
-    })
   }
 
-  if (isLoading) {
+  if (configData === undefined) {
     return (
       <div className="flex items-center justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -97,9 +91,9 @@ export function SendTimeLimitForm() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
-          <Label htmlFor="enabled">Habilitar límite de horario</Label>
+          <Label htmlFor="enabled">Habilitar limite de horario</Label>
           <p className="text-sm text-muted-foreground">
-            Los mensajes automáticos fuera de horario serán descartados
+            Los mensajes automaticos fuera de horario seran descartados
           </p>
         </div>
         <Switch
@@ -189,8 +183,8 @@ export function SendTimeLimitForm() {
         </p>
       </div>
 
-      <Button type="submit" disabled={isPending || !isDirty}>
-        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      <Button type="submit" disabled={isSubmitting || !isDirty}>
+        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Guardar cambios
       </Button>
     </form>

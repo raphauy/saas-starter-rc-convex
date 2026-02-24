@@ -1,13 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getWhatsappInstanceByName } from "@/services/whatsapp-instance-service"
-import {
-  processConnectionUpdate,
-  processMessageUpsert,
-  processMessageUpdate,
-  processQrCodeUpdated,
-  type ConnectionUpdateData,
-  type MessageData,
-} from "@/services/evolution-webhook-service"
+import { fetchAction } from "convex/nextjs"
+import { api } from "@/convex/_generated/api"
 import {
   validateWebhookOrigin,
   getClientIp,
@@ -20,35 +13,13 @@ interface Props {
 
 /**
  * POST - Recibir webhooks de Evolution API
+ * Valida IP y payload, luego delega el procesamiento a Convex
  */
 export async function POST(request: NextRequest, { params }: Props) {
   const { instanceName } = await params
   const clientIp = getClientIp(request.headers)
 
-  // 1. Obtener la instancia
-  const instance = await getWhatsappInstanceByName(instanceName)
-
-  if (!instance) {
-    console.warn(`Webhook para instancia desconocida: ${instanceName}`)
-    return NextResponse.json({ error: "Instance not found" }, { status: 404 })
-  }
-
-  // 2. Validar IP de origen
-  const isValidOrigin = validateWebhookOrigin(
-    clientIp,
-    instance.evolutionServer?.allowedIps
-  )
-
-  if (!isValidOrigin) {
-    console.warn(`Webhook rejected - unauthorized IP: ${clientIp}`)
-    console.warn(`   Instance: ${instanceName}`)
-    console.warn(
-      `   Allowed IPs: ${instance.evolutionServer?.allowedIps || "(none configured)"}`
-    )
-    return NextResponse.json({ error: "Unauthorized origin" }, { status: 403 })
-  }
-
-  // 3. Parsear payload
+  // 1. Parsear payload
   let payload: unknown
   try {
     payload = await request.json()
@@ -57,56 +28,21 @@ export async function POST(request: NextRequest, { params }: Props) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 })
   }
 
-  // 4. Validar estructura
+  // 2. Validar estructura
   if (!validateWebhookPayload(payload)) {
     console.warn(`Estructura de payload inválida para ${instanceName}`)
     return NextResponse.json({ error: "Invalid payload structure" }, { status: 400 })
   }
 
-  // 5. Log para debugging
-  console.log("EVOLUTION WEBHOOK RECEIVED")
-  console.log("Instance Name:", instanceName)
-  console.log("Event:", payload.event)
-  console.log("Source IP:", clientIp)
-  console.log("Timestamp:", new Date().toISOString())
-  console.log("Client ID:", instance.clientId)
-  console.log("Client:", instance.client.name)
-  console.log("Instance:", instance.name)
+  console.log(`WEBHOOK: ${instanceName} | ${payload.event} | IP: ${clientIp}`)
 
-  // 6. Log payload completo para debugging (solo para messages.upsert)
-  if (payload.event.toLowerCase() === "messages.upsert") {
-    console.log("PAYLOAD COMPLETO:")
-    console.log(JSON.stringify(payload.data, null, 2))
-  }
-
-  // 7. Procesar evento según tipo
+  // 3. Procesar evento en Convex
   try {
-    switch (payload.event.toLowerCase()) {
-      case "connection.update":
-        await processConnectionUpdate(
-          instance,
-          payload.data as ConnectionUpdateData
-        )
-        break
-
-      case "messages.upsert":
-        await processMessageUpsert(
-          instance,
-          payload.data as MessageData
-        )
-        break
-
-      case "messages.update":
-        await processMessageUpdate(instance, payload.data)
-        break
-
-      case "qrcode.updated":
-        await processQrCodeUpdated(instance, payload.data)
-        break
-
-      default:
-        console.log(`Evento no manejado: ${payload.event}`)
-    }
+    await fetchAction(api.webhooks.processWebhookEvent, {
+      instanceName,
+      event: payload.event.toLowerCase(),
+      data: payload.data,
+    })
   } catch (error) {
     console.error(`Error procesando webhook ${payload.event}:`, error)
     return NextResponse.json(
@@ -115,7 +51,6 @@ export async function POST(request: NextRequest, { params }: Props) {
     )
   }
 
-  // 8. Respuesta inmediata a Evolution API
   return NextResponse.json({
     status: "processed",
     instance: instanceName,
@@ -124,23 +59,12 @@ export async function POST(request: NextRequest, { params }: Props) {
 }
 
 /**
- * GET - Health check / debugging
+ * GET - Health check
  */
-export async function GET(request: NextRequest, { params }: Props) {
+export async function GET(_request: NextRequest, { params }: Props) {
   const { instanceName } = await params
-
-  const instance = await getWhatsappInstanceByName(instanceName)
-
-  if (!instance) {
-    return NextResponse.json({ error: "Instance not found" }, { status: 404 })
-  }
-
   return NextResponse.json({
     instanceName,
-    clientId: instance.clientId,
-    clientName: instance.client.name,
-    instanceDisplayName: instance.name,
-    phoneNumber: instance.phoneNumber,
     status: "webhook endpoint active",
   })
 }

@@ -1,15 +1,14 @@
-import { Suspense } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getAllWhatsappInstances } from "@/services/whatsapp-instance-service"
-import { InstancesTable } from "@/components/admin/whatsapp-instances/instances-table"
-import { InstancesTableSkeleton } from "./components/instances-table-skeleton"
+'use client'
 
-async function InstancesTableContent() {
-  const instances = await getAllWhatsappInstances()
-  return <InstancesTable instances={instances} />
-}
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { InstancesTableSkeleton } from "./components/instances-table-skeleton"
+import { InstancesTable } from "@/components/admin/whatsapp-instances/instances-table"
 
 export default function AdminWhatsappInstancesPage() {
+  const instances = useQuery(api.whatsappInstances.listAll)
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -27,9 +26,25 @@ export default function AdminWhatsappInstancesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Suspense fallback={<InstancesTableSkeleton />}>
-            <InstancesTableContent />
-          </Suspense>
+          {instances === undefined ? (
+            <InstancesTableSkeleton />
+          ) : (
+            <InstancesTable instances={instances.map((inst) => ({
+              id: inst._id,
+              name: inst.name,
+              instanceName: inst.instanceName,
+              phoneNumber: inst.phoneNumber ?? null,
+              profileName: inst.profileName ?? null,
+              profilePictureUrl: inst.profilePictureUrl ?? null,
+              isActive: inst.isActive,
+              client: inst.client
+                ? { id: inst.client._id, name: inst.client.name, slug: inst.client.slug }
+                : { id: "", name: "Desconocido", slug: "" },
+              evolutionServer: inst.evolutionServer
+                ? { id: inst.evolutionServer._id, name: inst.evolutionServer.name, url: inst.evolutionServer.url, apiKey: inst.evolutionServer.apiKey }
+                : null,
+            }))} />
+          )}
         </CardContent>
       </Card>
     </div>

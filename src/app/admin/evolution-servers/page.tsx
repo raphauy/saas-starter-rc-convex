@@ -1,5 +1,7 @@
+'use client'
+
 import Link from "next/link"
-import { Plus } from "lucide-react"
+import { Plus, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -8,11 +10,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { getEvolutionServers } from "@/services/evolution-server-service"
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { ServersTable } from "@/components/admin/evolution-servers/servers-table"
 
-export default async function AdminEvolutionServersPage() {
-  const servers = await getEvolutionServers()
+export default function AdminEvolutionServersPage() {
+  const servers = useQuery(api.evolutionServers.list, {})
+
+  if (!servers) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    )
+  }
+
+  const mappedServers = servers.map((s) => ({
+    id: s._id,
+    name: s.name,
+    url: s.url,
+    isActive: s.isActive,
+    createdAt: new Date(s._creationTime),
+    _count: { clients: s._count.clients },
+  }))
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -39,7 +61,7 @@ export default async function AdminEvolutionServersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <ServersTable servers={servers} />
+          <ServersTable servers={mappedServers} />
         </CardContent>
       </Card>
     </div>

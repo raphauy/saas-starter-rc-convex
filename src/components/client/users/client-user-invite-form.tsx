@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import {
   Form,
   FormControl,
@@ -21,10 +23,9 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Loader2, Mail, ShieldCheck, User } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { inviteClientUserAction } from "@/app/c/[slug]/users/actions"
 
 const inviteClientUserSchema = z.object({
-  email: z.string().email("Email inválido"),
+  email: z.string().email("Email invalido"),
   name: z.string().optional(),
   role: z.enum(["admin", "operator"]),
 })
@@ -39,6 +40,7 @@ interface ClientUserInviteFormProps {
 export function ClientUserInviteForm({ slug, clientName }: ClientUserInviteFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const createInvitation = useMutation(api.clientUserInvitations.create)
 
   const form = useForm<InviteClientUserData>({
     resolver: zodResolver(inviteClientUserSchema),
@@ -53,22 +55,16 @@ export function ClientUserInviteForm({ slug, clientName }: ClientUserInviteFormP
     setIsLoading(true)
 
     try {
-      const formData = new FormData()
-      formData.append("email", data.email)
-      if (data.name) formData.append("name", data.name)
-      formData.append("role", data.role)
-
-      const result = await inviteClientUserAction(slug, formData)
-
-      if (result.success) {
-        toast.success("Invitación enviada correctamente")
-        router.push(`/c/${slug}/users`)
-        router.refresh()
-      } else {
-        toast.error(result.error || "Error al enviar la invitación")
-      }
-    } catch {
-      toast.error("Error al enviar la invitación")
+      await createInvitation({
+        slug,
+        email: data.email,
+        name: data.name || undefined,
+        role: data.role,
+      })
+      toast.success("Invitacion enviada correctamente")
+      router.push(`/c/${slug}/users`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al enviar la invitacion")
     } finally {
       setIsLoading(false)
     }
@@ -92,7 +88,7 @@ export function ClientUserInviteForm({ slug, clientName }: ClientUserInviteFormP
                 />
               </FormControl>
               <FormDescription>
-                El usuario recibirá un email con instrucciones para unirse a{" "}
+                El usuario recibira un email con instrucciones para unirse a{" "}
                 {clientName}
               </FormDescription>
               <FormMessage />
@@ -114,7 +110,7 @@ export function ClientUserInviteForm({ slug, clientName }: ClientUserInviteFormP
                 />
               </FormControl>
               <FormDescription>
-                Si el usuario no tiene cuenta, se usará este nombre al crearla
+                Si el usuario no tiene cuenta, se usara este nombre al crearla
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -179,7 +175,7 @@ export function ClientUserInviteForm({ slug, clientName }: ClientUserInviteFormP
                     <div className="flex-1">
                       <div className="font-semibold">Administrador</div>
                       <div className="text-sm text-muted-foreground">
-                        Acceso completo, puede gestionar usuarios y configuración
+                        Acceso completo, puede gestionar usuarios y configuracion
                       </div>
                     </div>
                   </Label>
@@ -206,7 +202,7 @@ export function ClientUserInviteForm({ slug, clientName }: ClientUserInviteFormP
             ) : (
               <Mail className="mr-2 h-4 w-4" />
             )}
-            {isLoading ? "Enviando..." : "Enviar invitación"}
+            {isLoading ? "Enviando..." : "Enviar invitacion"}
           </Button>
         </div>
       </form>

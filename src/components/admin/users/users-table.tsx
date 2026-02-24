@@ -33,7 +33,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { MoreHorizontal, Pencil, ShieldCheck, ShieldOff, Trash2, UserCheck, UserX } from "lucide-react"
 import { RevokeAccessDialog } from "./revoke-access-dialog"
 import { RoleBadge } from "@/components/client/users/role-badge"
-import { deleteUserAction, grantSuperadminAction, toggleUserStatusAction } from "@/app/admin/users/actions"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { toast } from "sonner"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
@@ -78,14 +80,19 @@ export function UsersTable({ users, currentUserId }: UsersTableProps) {
   const [isToggling, setIsToggling] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
+  const updateUser = useMutation(api.users.updateUser)
+  const deleteUserMutation = useMutation(api.users.deleteUser)
+
   const handleGrantSuperadmin = async (user: User) => {
     setIsGranting(user.id)
-    const result = await grantSuperadminAction(user.id)
-
-    if (result.success) {
+    try {
+      await updateUser({
+        userId: user.id as Id<"users">,
+        role: "superadmin",
+      })
       toast.success(`${user.name || user.email} ahora es superadmin`)
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error")
     }
     setIsGranting(null)
   }
@@ -94,16 +101,18 @@ export function UsersTable({ users, currentUserId }: UsersTableProps) {
     if (!userToToggle) return
 
     setIsToggling(true)
-    const result = await toggleUserStatusAction(userToToggle.id)
-
-    if (result.success) {
+    try {
+      await updateUser({
+        userId: userToToggle.id as Id<"users">,
+        isActive: !userToToggle.isActive,
+      })
       toast.success(
         userToToggle.isActive
           ? `Usuario ${userToToggle.name || userToToggle.email} desactivado`
           : `Usuario ${userToToggle.name || userToToggle.email} activado`
       )
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error")
     }
 
     setIsToggling(false)
@@ -115,12 +124,11 @@ export function UsersTable({ users, currentUserId }: UsersTableProps) {
     if (!userToDelete) return
 
     setIsDeleting(true)
-    const result = await deleteUserAction(userToDelete.id)
-
-    if (result.success) {
+    try {
+      await deleteUserMutation({ userId: userToDelete.id as Id<"users"> })
       toast.success(`Usuario ${userToDelete.name || userToDelete.email} eliminado`)
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error")
     }
 
     setIsDeleting(false)
@@ -308,8 +316,8 @@ export function UsersTable({ users, currentUserId }: UsersTableProps) {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {userToToggle?.isActive
-                ? `Esta acción desactivará al usuario "${userToToggle?.name || userToToggle?.email}". No podrá iniciar sesión ni acceder a la plataforma.`
-                : `Esta acción activará al usuario "${userToToggle?.name || userToToggle?.email}". Podrá iniciar sesión y acceder a la plataforma.`}
+                ? `Esta accion desactivara al usuario "${userToToggle?.name || userToToggle?.email}". No podra iniciar sesion ni acceder a la plataforma.`
+                : `Esta accion activara al usuario "${userToToggle?.name || userToToggle?.email}". Podra iniciar sesion y acceder a la plataforma.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -334,8 +342,8 @@ export function UsersTable({ users, currentUserId }: UsersTableProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar usuario</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción eliminará permanentemente al usuario &quot;{userToDelete?.name || userToDelete?.email}&quot;
-              y todos sus datos asociados. Esta acción no se puede deshacer.
+              Esta accion eliminara permanentemente al usuario &quot;{userToDelete?.name || userToDelete?.email}&quot;
+              y todos sus datos asociados. Esta accion no se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

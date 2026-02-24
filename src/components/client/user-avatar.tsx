@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { LogOut, Building2, Shield, User } from 'lucide-react'
 import Link from 'next/link'
-import { signOut } from 'next-auth/react'
+import { useAuthActions } from '@convex-dev/auth/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { RoleBadge } from '@/components/client/users/role-badge'
 import {
@@ -22,7 +22,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useMounted } from '@/hooks/use-mounted'
-import type { ClientBasic } from '@/services/user-service'
+
+interface ClientBasic {
+  _id: string
+  name: string
+  slug: string
+  image?: string | null
+}
 
 interface UserAvatarProps {
   user: {
@@ -39,6 +45,7 @@ interface UserAvatarProps {
 export function UserAvatar({ user, clients, variant = 'icon' }: UserAvatarProps) {
   const router = useRouter()
   const mounted = useMounted()
+  const { signOut } = useAuthActions()
   const isSuperadmin = user.role === 'superadmin'
 
   const getInitials = (name: string) => {
@@ -51,7 +58,8 @@ export function UserAvatar({ user, clients, variant = 'icon' }: UserAvatarProps)
   }
 
   const handleSignOut = async () => {
-    await signOut({ callbackUrl: '/login' })
+    await signOut()
+    router.push('/login')
   }
 
   const avatar = (
@@ -148,7 +156,7 @@ export function UserAvatar({ user, clients, variant = 'icon' }: UserAvatarProps)
               <DropdownMenuSubContent>
                 {clients.map((client) => (
                   <DropdownMenuItem
-                    key={client.id}
+                    key={client._id}
                     onClick={() => router.push(`/c/${client.slug}`)}
                     className="cursor-pointer"
                   >

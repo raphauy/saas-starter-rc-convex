@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Tech Stack
 - **Framework**: Next.js 16 (App Router) + React 19
-- **Database**: Prisma 7 + PostgreSQL (Neon serverless adapter)
-- **Auth**: NextAuth v5 beta (OTP-based credential authentication)
+- **Backend**: Convex (database, auth, real-time, file storage)
+- **Auth**: Convex Auth (OTP-based email authentication via Resend)
 - **UI**: Tailwind CSS 4 + shadcn/ui (new-york style)
 - **Package Manager**: pnpm
 
@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Multi-tenant
 - All data is scoped by `clientId`
 - Always filter queries by clientId for tenant isolation
-- Use `verifyAccess(slug)` via `requireClientMember` from `@/lib/client-auth`
+- Use `requireClientMember` / `requireClientAdmin` from `convex/lib/auth.ts`
 
 ### Routes
 - `/c/[slug]` — Client dashboard (multi-tenant)
@@ -28,27 +28,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `/invite/[token]` — Superadmin invitation acceptance
 - `/invite/client/[token]` — Client user invitation acceptance
 
-### Services Pattern
-- Services are **functions** (never classes)
-- Prisma is ONLY used inside services (`@/services/*`)
-- Server Actions return `ActionResult<T>`: `{ success: true; data?: T } | { success: false; error: string }`
+### Convex Backend Pattern
+- Backend logic lives in `convex/` directory as queries, mutations, and actions
+- Schema defined in `convex/schema.ts`
+- Auth helpers in `convex/lib/auth.ts`
+- Node.js-dependent code uses `"use node"` directive (e.g., `convex/emails.ts`)
+- No server actions — frontend calls Convex functions directly via `useQuery`/`useMutation`
 
 ### Key Patterns
-- RSC by default, `'use client'` only when needed
-- Validations use Zod schemas in `@/lib/validations/*`
-- File uploads via Vercel Blob (`@/services/upload-service`)
-- Evolution API integration for WhatsApp (`@/lib/evolution-api/*`)
-- AES-256-GCM encryption for API keys (`@/lib/encryption`)
+- `'use client'` components with `useQuery`/`useMutation` from `convex/react`
+- Real-time reactivity — data updates automatically, no `revalidatePath` needed
+- Validations use Zod schemas in `@/lib/validations/*` (client-side only)
+- File uploads via Convex storage (`generateUploadUrl` mutation)
+- Evolution API integration for WhatsApp (webhook processed via `convex/webhooks.ts`)
+- Auth middleware in `src/proxy.ts` using `convexAuthNextjsMiddleware`
 
 ## Commands
-- `pnpm dev` — Start development server
+- `pnpm dev` — Start Next.js development server
+- `npx convex dev` — Start Convex development server (run alongside pnpm dev)
 - `pnpm build` — Build for production
 - `pnpm typecheck` — Run TypeScript type checking
 - `pnpm lint` — Run ESLint
-- `pnpm db:generate` — Generate Prisma client
-- `pnpm db:migrate` — Run database migrations
-- `pnpm db:push` — Push schema to database
-- `pnpm db:studio` — Open Prisma Studio
 
 ## Environment Variables
-See `.env.example` for required environment variables.
+- `CONVEX_DEPLOYMENT` — Convex deployment identifier
+- `NEXT_PUBLIC_CONVEX_URL` — Convex deployment URL
+- Convex env vars (set via `npx convex env set`): `RESEND_API_KEY`, `EMAIL_FROM`, `APP_NAME`, `SITE_URL`, `JWT_PRIVATE_KEY`, `JWKS`

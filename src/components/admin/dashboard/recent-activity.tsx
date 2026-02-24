@@ -2,7 +2,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Building2, Server, User, Wifi } from "lucide-react"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
-import type { RecentActivity } from "@/services/admin-stats-service"
+interface RecentActivity {
+  id: string
+  type: "client_created" | "user_created" | "server_created" | "connection"
+  description: string
+  createdAt: Date
+}
 
 interface RecentActivityProps {
   activities: RecentActivity[]

@@ -1,28 +1,39 @@
+'use client'
+
+import { useParams } from "next/navigation"
 import Link from "next/link"
-import { notFound } from "next/navigation"
-import { ChevronLeft, Pencil, ExternalLink, Server } from "lucide-react"
+import { ChevronLeft, Pencil, ExternalLink, Server, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { getClientById, getClientStats, getClientUsers } from "@/services/client-service"
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { Id } from '@/convex/_generated/dataModel'
 import { ClientStats } from "@/components/admin/clients/client-stats"
 import { ClientUsersList } from "@/components/admin/clients/client-users-list"
 import { DeleteClientButton } from "@/components/admin/clients/delete-client-button"
 
-interface PageProps {
-  params: Promise<{ id: string }>
-}
+export default function ClientDetailPage() {
+  const params = useParams()
+  const id = params.id as Id<"clients">
 
-export default async function ClientDetailPage({ params }: PageProps) {
-  const { id } = await params
-  const [client, stats, users] = await Promise.all([
-    getClientById(id),
-    getClientStats(id),
-    getClientUsers(id),
-  ])
+  const client = useQuery(api.clients.getById, { clientId: id })
+  const stats = useQuery(api.clients.getClientStats, { clientId: id })
 
-  if (!client) {
-    notFound()
+  if (client === undefined || stats === undefined) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (client === null) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Cliente no encontrado</p>
+      </div>
+    )
   }
 
   return (
@@ -52,13 +63,13 @@ export default async function ClientDetailPage({ params }: PageProps) {
             </Link>
           </Button>
           <Button asChild>
-            <Link href={`/admin/clients/${client.id}/edit`}>
+            <Link href={`/admin/clients/${client._id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
               Editar
             </Link>
           </Button>
           <DeleteClientButton
-            clientId={client.id}
+            clientId={client._id}
             clientName={client.name}
             contactsCount={stats?.totalContacts ?? 0}
           />
@@ -70,7 +81,7 @@ export default async function ClientDetailPage({ params }: PageProps) {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Información del Cliente</CardTitle>
+            <CardTitle>Informacion del Cliente</CardTitle>
             <CardDescription>Datos generales del cliente</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -84,14 +95,14 @@ export default async function ClientDetailPage({ params }: PageProps) {
             </div>
             {client.description && (
               <div>
-                <p className="text-sm text-muted-foreground">Descripción</p>
+                <p className="text-sm text-muted-foreground">Descripcion</p>
                 <p className="font-medium">{client.description}</p>
               </div>
             )}
             <div>
               <p className="text-sm text-muted-foreground">Creado</p>
               <p className="font-medium">
-                {client.createdAt.toLocaleDateString("es-ES", {
+                {new Date(client._creationTime).toLocaleDateString("es-ES", {
                   year: "numeric",
                   month: "long",
                   day: "numeric",
@@ -133,15 +144,56 @@ export default async function ClientDetailPage({ params }: PageProps) {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Usuarios</CardTitle>
-          <CardDescription>Usuarios asignados a este cliente</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ClientUsersList users={users} />
-        </CardContent>
-      </Card>
+      <ClientUsersCard clientId={client._id} clientSlug={client.slug} />
     </div>
   )
+}
+
+function ClientUsersCard({ clientId, clientSlug }: { clientId: Id<"clients">; clientSlug: string }) {
+  // We can't directly query clientUsers for admin view with client slug
+  // The getById already gives us _count.users, but we need the full list
+  // For now, we'll show the user count and link
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Usuarios</CardTitle>
+        <CardDescription>Usuarios asignados a este cliente</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ClientUsersListConvex slug={clientSlug} />
+      </CardContent>
+    </Card>
+  )
+}
+
+function ClientUsersListConvex({ slug }: { slug: string }) {
+  const clientUsers = useQuery(api.clientUsers.listByClient, { slug })
+
+  if (clientUsers === undefined) {
+    return (
+      <div className="flex items-center justify-center h-32">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (clientUsers.length === 0) {
+    return (
+      <div className="flex h-32 items-center justify-center rounded-md border border-dashed text-muted-foreground">
+        No hay usuarios asignados a este cliente
+      </div>
+    )
+  }
+
+  return <ClientUsersList users={clientUsers.map((cu) => ({
+    id: cu._id,
+    role: cu.role as "admin" | "operator",
+    createdAt: new Date(cu._creationTime),
+    user: {
+      id: cu.user._id,
+      name: cu.user.name ?? null,
+      email: cu.user.email ?? '',
+      image: cu.user.image ?? null,
+    },
+  }))} />
 }

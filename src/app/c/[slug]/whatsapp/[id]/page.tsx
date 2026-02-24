@@ -1,38 +1,31 @@
-import { Suspense } from "react"
-import { notFound } from "next/navigation"
-import Link from "next/link"
-import { ChevronLeft, Smartphone } from "lucide-react"
-import { requireClientMember } from "@/lib/client-auth"
-import { getWhatsappInstanceById } from "@/services/whatsapp-instance-service"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Skeleton } from "@/components/ui/skeleton"
+'use client'
 
-interface InstancePageProps {
-  params: Promise<{ slug: string; id: string }>
-}
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { ChevronLeft, Smartphone, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import type { Id } from '@/convex/_generated/dataModel'
 
-function InstancePageSkeleton() {
-  return (
-    <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
-      <div className="mx-auto max-w-4xl space-y-6">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-48 rounded-lg" />
-      </div>
-    </main>
-  )
-}
+export default function InstancePage() {
+  const { slug, id } = useParams<{ slug: string; id: string }>()
 
-async function InstanceContent({ params }: InstancePageProps) {
-  const { slug, id } = await params
+  const instance = useQuery(api.whatsappInstances.getById, {
+    slug,
+    instanceId: id as Id<"whatsappInstances">,
+  })
 
-  await requireClientMember(slug)
-
-  const instance = await getWhatsappInstanceById(id)
-
-  if (!instance) {
-    notFound()
+  if (instance === undefined) {
+    return (
+      <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </main>
+    )
   }
 
   return (
@@ -52,20 +45,20 @@ async function InstanceContent({ params }: InstancePageProps) {
                 <Smartphone className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <CardTitle>{(instance as Record<string, unknown>).name as string}</CardTitle>
+                <CardTitle>{instance.name}</CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  {(instance as Record<string, unknown>).phoneNumber as string || "Sin número asignado"}
+                  {instance.phoneNumber || "Sin numero asignado"}
                 </p>
               </div>
             </div>
-            <Badge variant={(instance as Record<string, unknown>).isActive ? "default" : "secondary"}>
-              {(instance as Record<string, unknown>).isActive ? "Activa" : "Inactiva"}
+            <Badge variant={instance.isActive ? "default" : "secondary"}>
+              {instance.isActive ? "Activa" : "Inactiva"}
             </Badge>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-lg border p-4">
-                <p className="text-sm font-medium text-muted-foreground">Estado de conexión</p>
+                <p className="text-sm font-medium text-muted-foreground">Estado de conexion</p>
                 <p className="mt-1 text-lg font-semibold">
                   Placeholder
                 </p>
@@ -73,7 +66,7 @@ async function InstanceContent({ params }: InstancePageProps) {
               <div className="rounded-lg border p-4">
                 <p className="text-sm font-medium text-muted-foreground">Instancia</p>
                 <p className="mt-1 text-lg font-semibold">
-                  {(instance as Record<string, unknown>).instanceName as string || "-"}
+                  {instance.instanceName || "-"}
                 </p>
               </div>
             </div>
@@ -81,13 +74,5 @@ async function InstanceContent({ params }: InstancePageProps) {
         </Card>
       </div>
     </main>
-  )
-}
-
-export default function InstancePage({ params }: InstancePageProps) {
-  return (
-    <Suspense fallback={<InstancePageSkeleton />}>
-      <InstanceContent params={params} />
-    </Suspense>
   )
 }

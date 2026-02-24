@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import {
   Card,
   CardContent,
@@ -25,9 +26,6 @@ import { Mail, X, Clock, Send, Copy, Check } from "lucide-react"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
 import { toast } from "sonner"
-import {
-  cancelClientInvitationAction,
-} from "@/app/c/[slug]/users/actions"
 
 interface PendingInvitation {
   id: string
@@ -53,13 +51,14 @@ export function PendingInvitationsList({
   invitations,
   slug,
 }: PendingInvitationsListProps) {
-  const router = useRouter()
   const [isLoading, setIsLoading] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [cancelDialog, setCancelDialog] = useState<{
     open: boolean
     invitation: PendingInvitation | null
   }>({ open: false, invitation: null })
+
+  const removeInvitation = useMutation(api.clientUserInvitations.remove)
 
   const getInviteUrl = (token: string) => {
     if (typeof window !== "undefined") {
@@ -86,19 +85,13 @@ export function PendingInvitationsList({
     setIsLoading(cancelDialog.invitation.id)
 
     try {
-      const result = await cancelClientInvitationAction(
+      await removeInvitation({
         slug,
-        cancelDialog.invitation.id
-      )
-
-      if (result.success) {
-        toast.success("Invitación cancelada")
-        router.refresh()
-      } else {
-        toast.error(result.error || "Error al cancelar la invitación")
-      }
-    } catch {
-      toast.error("Error al cancelar la invitación")
+        invitationId: cancelDialog.invitation.id as any,
+      })
+      toast.success("Invitacion cancelada")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al cancelar la invitacion")
     } finally {
       setIsLoading(null)
       setCancelDialog({ open: false, invitation: null })
@@ -118,7 +111,7 @@ export function PendingInvitationsList({
             Invitaciones pendientes
           </CardTitle>
           <CardDescription>
-            Usuarios que han sido invitados pero aún no han aceptado
+            Usuarios que han sido invitados pero aun no han aceptado
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -194,10 +187,10 @@ export function PendingInvitationsList({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar invitación</AlertDialogTitle>
+            <AlertDialogTitle>Cancelar invitacion</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Estás seguro de que deseas cancelar la invitación para{" "}
-              <strong>{cancelDialog.invitation?.email}</strong>? Esta acción no
+              Estas seguro de que deseas cancelar la invitacion para{" "}
+              <strong>{cancelDialog.invitation?.email}</strong>? Esta accion no
               puede deshacerse.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -208,7 +201,7 @@ export function PendingInvitationsList({
               disabled={!!isLoading}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isLoading ? "Cancelando..." : "Cancelar invitación"}
+              {isLoading ? "Cancelando..." : "Cancelar invitacion"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

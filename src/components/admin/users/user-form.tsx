@@ -5,20 +5,22 @@ import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2, Mail } from "lucide-react"
 import { toast } from "sonner"
-import { inviteSuperadminAction, updateUserAction } from "@/app/admin/users/actions"
 
 const inviteSchema = z.object({
-  email: z.string().email("Email inválido"),
+  email: z.string().email("Email invalido"),
   name: z.string().min(1, "Nombre requerido"),
 })
 
 const editSchema = z.object({
-  email: z.string().email("Email inválido"),
+  email: z.string().email("Email invalido"),
   name: z.string().optional(),
 })
 
@@ -37,6 +39,9 @@ interface UserFormProps {
 export function UserForm({ mode, user }: UserFormProps) {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const createInvitation = useMutation(api.invitations.create)
+  const updateUser = useMutation(api.users.updateUser)
 
   const inviteForm = useForm<InviteInput>({
     resolver: zodResolver(inviteSchema),
@@ -57,19 +62,17 @@ export function UserForm({ mode, user }: UserFormProps) {
   const onInviteSubmit = async (data: InviteInput) => {
     setIsSubmitting(true)
 
-    const formData = new FormData()
-    formData.append("email", data.email)
-    formData.append("name", data.name)
-
-    const result = await inviteSuperadminAction(formData)
-
-    setIsSubmitting(false)
-
-    if (result?.success) {
-      toast.success("Invitación enviada correctamente")
+    try {
+      await createInvitation({
+        email: data.email,
+        name: data.name,
+      })
+      toast.success("Invitacion enviada correctamente")
       router.push("/admin/users")
-    } else {
-      toast.error(result?.error || "Error al enviar invitación")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al enviar invitacion")
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -78,19 +81,17 @@ export function UserForm({ mode, user }: UserFormProps) {
 
     setIsSubmitting(true)
 
-    const formData = new FormData()
-    formData.append("email", data.email)
-    if (data.name) formData.append("name", data.name)
-
-    const result = await updateUserAction(user.id, formData)
-
-    setIsSubmitting(false)
-
-    if (result?.success) {
+    try {
+      await updateUser({
+        userId: user.id as Id<"users">,
+        name: data.name || undefined,
+      })
       toast.success("Usuario actualizado correctamente")
       router.push("/admin/users")
-    } else {
-      toast.error(result?.error || "Error al guardar usuario")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al guardar usuario")
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -128,11 +129,11 @@ export function UserForm({ mode, user }: UserFormProps) {
 
         <div className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
           <p>
-            Se enviará un email de invitación a esta dirección. El usuario
-            deberá aceptar la invitación para obtener acceso como{" "}
-            <strong>superadmin</strong> al panel de administración.
+            Se enviara un email de invitacion a esta direccion. El usuario
+            debera aceptar la invitacion para obtener acceso como{" "}
+            <strong>superadmin</strong> al panel de administracion.
           </p>
-          <p className="mt-2">La invitación expirará en 7 días.</p>
+          <p className="mt-2">La invitacion expirara en 7 dias.</p>
         </div>
 
         <div className="flex gap-4 pt-4">
@@ -151,7 +152,7 @@ export function UserForm({ mode, user }: UserFormProps) {
             ) : (
               <Mail className="mr-2 h-4 w-4" />
             )}
-            Enviar invitación
+            Enviar invitacion
           </Button>
         </div>
       </form>
@@ -166,13 +167,12 @@ export function UserForm({ mode, user }: UserFormProps) {
           id="email"
           type="email"
           placeholder="usuario@ejemplo.com"
+          disabled
           {...editForm.register("email")}
         />
-        {editForm.formState.errors.email && (
-          <p className="text-sm text-destructive">
-            {editForm.formState.errors.email.message}
-          </p>
-        )}
+        <p className="text-xs text-muted-foreground">
+          El email no se puede cambiar
+        </p>
       </div>
 
       <div className="space-y-2">

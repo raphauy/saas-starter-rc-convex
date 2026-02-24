@@ -13,11 +13,30 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { InstanceConnectionBadge } from "./instance-connection-badge"
-import type { WhatsappInstanceForAdmin } from "@/services/whatsapp-instance-service"
+
+interface Instance {
+  id: string
+  name: string
+  instanceName: string
+  phoneNumber: string | null
+  profileName: string | null
+  profilePictureUrl: string | null
+  isActive: boolean
+  client: {
+    id: string
+    name: string
+    slug: string
+  }
+  evolutionServer: {
+    id: string
+    name: string
+    url: string
+    apiKey: string
+  } | null
+}
 
 interface InstancesTableProps {
-  instances: WhatsappInstanceForAdmin[]
+  instances: Instance[]
 }
 
 export function InstancesTable({ instances }: InstancesTableProps) {
@@ -35,9 +54,8 @@ export function InstancesTable({ instances }: InstancesTableProps) {
         <TableRow>
           <TableHead>Instancia</TableHead>
           <TableHead>Cliente</TableHead>
-          <TableHead>Teléfono</TableHead>
+          <TableHead>Telefono</TableHead>
           <TableHead>Estado</TableHead>
-          <TableHead>Conexión</TableHead>
           <TableHead className="w-[70px]"></TableHead>
         </TableRow>
       </TableHeader>
@@ -84,9 +102,6 @@ export function InstancesTable({ instances }: InstancesTableProps) {
               <Badge variant={instance.isActive ? "default" : "secondary"}>
                 {instance.isActive ? "Activo" : "Inactivo"}
               </Badge>
-            </TableCell>
-            <TableCell>
-              <InstanceConnectionBadge instanceId={instance.id} />
             </TableCell>
             <TableCell>
               <Button variant="ghost" size="icon" asChild>

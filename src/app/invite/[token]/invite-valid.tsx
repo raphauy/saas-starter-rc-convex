@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import {
   Card,
   CardContent,
@@ -13,7 +15,6 @@ import { Badge } from "@/components/ui/badge"
 import { Shield, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { acceptInvitationAction } from "./actions"
 
 interface InviteValidProps {
   invitation: {
@@ -26,65 +27,38 @@ interface InviteValidProps {
     }
     expiresAt: Date
   }
-  userState: {
-    isAuthenticated: boolean
-    isCorrectUser: boolean
-    hasAccount: boolean
-    user: {
-      id: string
-      email: string
-      name?: string | null
-    } | null
-  }
-  session: {
-    user: {
-      id: string
-      email: string
-      name?: string | null
-    }
-  } | null
 }
 
 export function InviteValid({
   invitation,
-  userState,
 }: InviteValidProps) {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const acceptInvitation = useMutation(api.invitations.accept)
 
   const formatDate = (date: Date) => {
     const diffInDays = Math.ceil(
       (new Date(date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
     )
     if (diffInDays <= 0) return "Expira hoy"
-    if (diffInDays === 1) return "Expira mañana"
-    return `Expira en ${diffInDays} días`
+    if (diffInDays === 1) return "Expira ma\u00f1ana"
+    return `Expira en ${diffInDays} d\u00edas`
   }
 
   const handleAccept = async () => {
-    if (!userState.user?.id) {
-      toast.error("Error: usuario no encontrado")
-      return
-    }
-
     setIsLoading(true)
 
     try {
-      const result = await acceptInvitationAction({
-        token: invitation.token,
-        userId: userState.user.id,
-      })
-
-      if (result.success) {
-        toast.success("Invitación aceptada. Ahora eres superadmin.")
-        router.push("/admin")
-        router.refresh()
-      } else {
-        toast.error(result.error)
-      }
+      await acceptInvitation({ token: invitation.token })
+      toast.success("Invitaci\u00f3n aceptada. Ahora eres superadmin.")
+      router.push("/admin")
     } catch (error) {
       console.error("Error accepting invitation:", error)
-      toast.error("Error al aceptar la invitación")
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Error al aceptar la invitaci\u00f3n"
+      )
     } finally {
       setIsLoading(false)
     }
@@ -97,7 +71,7 @@ export function InviteValid({
           <Shield className="h-6 w-6 text-primary" />
         </div>
         <CardTitle className="text-xl font-semibold">
-          Invitación de Superadmin
+          {"Invitaci\u00f3n de Superadmin"}
         </CardTitle>
         <CardDescription>
           Has sido invitado a ser superadmin
@@ -137,8 +111,7 @@ export function InviteValid({
 
         <div>
           <p className="text-sm text-muted-foreground">
-            Como superadmin tendrás acceso completo al panel de administración
-            y podrás gestionar clientes, servidores y usuarios en la plataforma.
+            {"Como superadmin tendr\u00e1s acceso completo al panel de administraci\u00f3n y podr\u00e1s gestionar clientes, servidores y usuarios en la plataforma."}
           </p>
         </div>
 
@@ -151,15 +124,14 @@ export function InviteValid({
           ) : (
             <>
               <Shield className="mr-2 h-4 w-4" />
-              Aceptar invitación
+              {"Aceptar invitaci\u00f3n"}
             </>
           )}
         </Button>
 
         <div className="text-center">
           <p className="text-xs text-muted-foreground">
-            Al aceptar esta invitación, tendrás acceso de administrador a la
-            plataforma.
+            {"Al aceptar esta invitaci\u00f3n, tendr\u00e1s acceso de administrador a la plataforma."}
           </p>
         </div>
       </CardContent>

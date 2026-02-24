@@ -24,7 +24,7 @@ export default function NewSuperadminPage() {
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">Invitar Superadmin</h1>
           <p className="text-muted-foreground">
-            Envía una invitación para agregar un nuevo superadmin
+            Envia una invitacion para agregar un nuevo superadmin
           </p>
         </div>
       </div>
@@ -33,9 +33,9 @@ export default function NewSuperadminPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Detalles de la invitación</CardTitle>
+          <CardTitle className="text-lg">Detalles de la invitacion</CardTitle>
           <CardDescription>
-            Completa la información del superadmin que deseas invitar
+            Completa la informacion del superadmin que deseas invitar
           </CardDescription>
         </CardHeader>
         <CardContent>

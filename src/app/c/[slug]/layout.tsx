@@ -1,49 +1,61 @@
-import { notFound } from 'next/navigation'
-import { auth } from '@/lib/auth'
-import { getUserClients, getAllActiveClients, getUserClientRole } from '@/services/user-service'
-import { getClientBySlug } from '@/services/client-service'
+'use client'
+
+import { useParams } from 'next/navigation'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { AppSidebar, primaryNavItems } from '@/components/client/app-sidebar'
 import { MobileNavigation } from '@/components/client/mobile-navigation'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Loader2 } from 'lucide-react'
 
 interface ClientLayoutProps {
   children: React.ReactNode
-  params: Promise<{ slug: string }>
 }
 
-export default async function ClientLayout({ children, params }: ClientLayoutProps) {
-  const { slug } = await params
-  const session = await auth()
+export default function ClientLayout({ children }: ClientLayoutProps) {
+  const { slug } = useParams<{ slug: string }>()
 
-  if (!session?.user?.id) {
-    notFound()
+  const currentClient = useQuery(api.clients.getBySlug, { slug })
+  const userClients = useQuery(api.clientUsers.getUserClients)
+  const myRole = useQuery(api.clientUsers.getMyRoleInClient, { slug })
+
+  if (currentClient === undefined || userClients === undefined || myRole === undefined) {
+    return (
+      <div className="flex h-svh w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
-
-  const isSuperadmin = session.user.role === 'superadmin'
-
-  const [currentClient, userClients, clientRole] = await Promise.all([
-    getClientBySlug(slug),
-    isSuperadmin ? getAllActiveClients() : getUserClients(session.user.id),
-    getUserClientRole(session.user.id, slug),
-  ])
 
   if (!currentClient) {
-    notFound()
+    return (
+      <div className="flex h-svh w-full items-center justify-center">
+        <p className="text-muted-foreground">Cliente no encontrado</p>
+      </div>
+    )
   }
 
-  const hasAccess = userClients.some((c) => c.slug === slug)
-  if (!hasAccess && !isSuperadmin) {
-    notFound()
+  // Map Convex client data to ClientBasic shape
+  const currentClientBasic = {
+    _id: currentClient._id,
+    name: currentClient.name,
+    slug: currentClient.slug,
+    image: currentClient.image ?? null,
   }
 
-  const clientsForSidebar = userClients
+  const clientsForSidebar = (userClients ?? []).map((c) => ({
+    _id: c._id,
+    name: c.name,
+    slug: c.slug,
+    image: c.image ?? null,
+  }))
 
   const user = {
-    name: session.user.name ?? 'Usuario',
-    email: session.user.email ?? '',
-    image: session.user.image ?? undefined,
-    role: session.user.role ?? undefined,
-    clientRole: clientRole as 'admin' | 'operator' | undefined,
+    name: myRole.userName ?? 'Usuario',
+    email: myRole.userEmail ?? '',
+    image: myRole.userImage ?? undefined,
+    role: myRole.userRole ?? undefined,
+    clientRole: myRole.role as 'admin' | 'operator' | undefined,
   }
 
   return (
@@ -51,14 +63,14 @@ export default async function ClientLayout({ children, params }: ClientLayoutPro
       <div className="flex h-svh w-full flex-col md:flex-row bg-background md:bg-muted/50 overflow-hidden">
         {/* Mobile Navigation - only visible on mobile */}
         <MobileNavigation
-          currentClient={currentClient}
+          currentClient={currentClientBasic}
           clients={clientsForSidebar}
           user={user}
           navItems={primaryNavItems}
         />
         {/* Desktop Sidebar - only visible on desktop */}
         <AppSidebar
-          currentClient={currentClient}
+          currentClient={currentClientBasic}
           clients={clientsForSidebar}
           user={user}
         />

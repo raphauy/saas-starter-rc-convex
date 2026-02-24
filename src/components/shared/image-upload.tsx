@@ -3,8 +3,9 @@
 import { useRef, useState } from "react"
 import Image from "next/image"
 import { Upload, X, Loader2 } from "lucide-react"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import { cn } from "@/lib/utils"
-import { uploadImage } from "@/services/upload-service"
 
 interface ImageUploadProps {
   value?: string
@@ -25,25 +26,30 @@ export function ImageUpload({
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const generateUploadUrl = useMutation(api.files.generateUploadUrl)
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
     setUploading(true)
-    const formData = new FormData()
-    formData.append("file", file)
-
-    const result = await uploadImage(formData)
-    setUploading(false)
-
-    if (result.success) {
-      onChange(result.url)
-    } else {
-      onError?.(result.error)
+    try {
+      const uploadUrl = await generateUploadUrl()
+      const result = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      })
+      const { storageId } = await result.json()
+      // Construct the URL from the storage ID
+      const url = `${process.env.NEXT_PUBLIC_CONVEX_URL}/api/storage/${storageId}`
+      onChange(url)
+    } catch {
+      onError?.("Error al subir la imagen")
+    } finally {
+      setUploading(false)
     }
 
-    // Reset input so the same file can be re-selected
     if (inputRef.current) inputRef.current.value = ""
   }
 

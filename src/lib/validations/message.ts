@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { MessageRole, MessageType, MessagePartType } from '@prisma/client'
 
 export const textPartContentSchema = z.object({
   text: z.string().min(1),
@@ -14,7 +13,7 @@ export const filePartContentSchema = z.object({
 })
 
 export const createMessagePartSchema = z.object({
-  type: z.nativeEnum(MessagePartType),
+  type: z.enum(['text', 'image', 'audio', 'video', 'document', 'sticker', 'location', 'contact', 'reaction']),
   content: z.union([
     textPartContentSchema,
     filePartContentSchema,
@@ -28,9 +27,9 @@ export const createMessagePartSchema = z.object({
 })
 
 export const createMessageSchema = z.object({
-  conversationId: z.string().cuid(),
-  role: z.nativeEnum(MessageRole),
-  type: z.nativeEnum(MessageType),
+  conversationId: z.string(),
+  role: z.enum(['user', 'assistant', 'system']),
+  type: z.enum(['text', 'image', 'audio', 'video', 'document', 'sticker', 'location', 'contact', 'reaction']),
   evolutionMessageId: z.string().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   parts: z.array(createMessagePartSchema).min(1),
@@ -38,7 +37,7 @@ export const createMessageSchema = z.object({
 
 export const messagePaginationSchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(50),
-  cursor: z.string().cuid().optional(),
+  cursor: z.string().optional(),
 })
 
 export const sendManualMessageSchema = z.object({

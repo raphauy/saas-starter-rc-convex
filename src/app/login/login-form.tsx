@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useAuthActions } from '@convex-dev/auth/react'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,15 +16,17 @@ import {
   InputOTPSeparator,
 } from '@/components/ui/input-otp'
 import { toast } from 'sonner'
-import { checkEmailAction, sendOtpAction, verifyOtpAction } from './actions'
 
 type Step = 'email' | 'otp'
 
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const prefilledEmail = searchParams.get('email') || ''
   const callbackUrl = searchParams.get('callbackUrl')
+  const prefilledEmail = searchParams.get('email') || ''
+
+  const { signIn } = useAuthActions()
+  const redirectUrl = useQuery(api.users.getRedirectAfterLogin)
 
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState(prefilledEmail)
@@ -33,20 +38,12 @@ export function LoginForm() {
     setIsLoading(true)
 
     try {
-      const checkResult = await checkEmailAction(email)
-      if (!checkResult.success) {
-        toast.error(checkResult.error)
-        return
-      }
-
-      const sendResult = await sendOtpAction(email)
-      if (!sendResult.success) {
-        toast.error(sendResult.error)
-        return
-      }
-
-      toast.success(sendResult.message)
+      // Step 1: Send OTP via Convex Auth
+      await signIn('resend-otp', { email })
+      toast.success('Código enviado a tu correo electrónico')
       setStep('otp')
+    } catch {
+      toast.error('Error al enviar el código')
     } finally {
       setIsLoading(false)
     }
@@ -57,16 +54,13 @@ export function LoginForm() {
     setIsLoading(true)
 
     try {
-      const result = await verifyOtpAction(email, otp)
-      if (!result.success) {
-        toast.error(result.error)
-        return
-      }
-
+      // Step 2: Verify OTP
+      await signIn('resend-otp', { email, code: otp })
       toast.success('Inicio de sesión exitoso')
-      const redirectTo = callbackUrl || result.redirectUrl || '/'
+      const redirectTo = callbackUrl || redirectUrl || '/'
       router.push(redirectTo)
-      router.refresh()
+    } catch {
+      toast.error('Código inválido o expirado')
     } finally {
       setIsLoading(false)
     }

@@ -1,14 +1,25 @@
-import { requireClientMember } from '@/lib/client-auth'
+'use client'
+
+import { useParams } from 'next/navigation'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Users, MessageSquare, Smartphone } from 'lucide-react'
+import { Users, MessageSquare, Smartphone, Loader2 } from 'lucide-react'
 
-interface ClientDashboardPageProps {
-  params: Promise<{ slug: string }>
-}
+export default function ClientDashboardPage() {
+  const { slug } = useParams<{ slug: string }>()
+  const client = useQuery(api.clients.getBySlug, { slug })
+  const stats = useQuery(api.clients.getClientDashboardStats, { slug })
 
-export default async function ClientDashboardPage({ params }: ClientDashboardPageProps) {
-  const { slug } = await params
-  const { client } = await requireClientMember(slug)
+  if (client === undefined || stats === undefined) {
+    return (
+      <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </main>
+    )
+  }
 
   return (
     <main className="flex-1 overflow-auto bg-background p-4 md:rounded-tl-xl md:border-l md:border-t md:mt-2 md:ml-2">
@@ -16,7 +27,7 @@ export default async function ClientDashboardPage({ params }: ClientDashboardPag
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground">
-            Bienvenido a {client.name}
+            Bienvenido a {client?.name}
           </p>
         </div>
 
@@ -27,7 +38,7 @@ export default async function ClientDashboardPage({ params }: ClientDashboardPag
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">-</div>
+              <div className="text-2xl font-bold">{stats.totalContacts}</div>
               <p className="text-xs text-muted-foreground">
                 Total de contactos
               </p>
@@ -40,7 +51,7 @@ export default async function ClientDashboardPage({ params }: ClientDashboardPag
               <MessageSquare className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">-</div>
+              <div className="text-2xl font-bold">{stats.activeConversations}</div>
               <p className="text-xs text-muted-foreground">
                 Conversaciones activas
               </p>
@@ -53,7 +64,7 @@ export default async function ClientDashboardPage({ params }: ClientDashboardPag
               <Smartphone className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">-</div>
+              <div className="text-2xl font-bold">{stats.whatsappInstances}</div>
               <p className="text-xs text-muted-foreground">
                 Instancias conectadas
               </p>

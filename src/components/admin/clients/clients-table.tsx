@@ -31,7 +31,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { MoreHorizontal, Pencil, Power, Eye, ExternalLink } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { toggleClientStatusAction } from "@/app/admin/clients/actions"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { toast } from "sonner"
 
 function getInitials(name: string): string {
@@ -70,20 +72,24 @@ export function ClientsTable({ clients }: ClientsTableProps) {
   const [clientToToggle, setClientToToggle] = useState<Client | null>(null)
   const [isToggling, setIsToggling] = useState(false)
 
+  const updateClient = useMutation(api.clients.update)
+
   const handleToggleStatus = async () => {
     if (!clientToToggle) return
 
     setIsToggling(true)
-    const result = await toggleClientStatusAction(clientToToggle.id)
-
-    if (result.success) {
+    try {
+      await updateClient({
+        clientId: clientToToggle.id as Id<"clients">,
+        isActive: !clientToToggle.isActive,
+      })
       toast.success(
         clientToToggle.isActive
           ? "Cliente desactivado correctamente"
           : "Cliente activado correctamente"
       )
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al cambiar estado")
     }
 
     setIsToggling(false)
@@ -204,12 +210,12 @@ export function ClientsTable({ clients }: ClientsTableProps) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {clientToToggle?.isActive ? "¿Desactivar cliente?" : "¿Activar cliente?"}
+              {clientToToggle?.isActive ? "Desactivar cliente?" : "Activar cliente?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {clientToToggle?.isActive
-                ? `Esta acción desactivará el cliente "${clientToToggle?.name}". Los usuarios no podrán acceder al dashboard.`
-                : `Esta acción activará el cliente "${clientToToggle?.name}". Los usuarios podrán acceder al dashboard.`}
+                ? `Esta accion desactivara el cliente "${clientToToggle?.name}". Los usuarios no podran acceder al dashboard.`
+                : `Esta accion activara el cliente "${clientToToggle?.name}". Los usuarios podran acceder al dashboard.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

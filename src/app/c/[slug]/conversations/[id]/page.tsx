@@ -1,24 +1,36 @@
-import { notFound } from 'next/navigation'
-import { requireClientMember } from '@/lib/client-auth'
-import { getConversationWithMessages, getConversations } from '@/services/conversation-service'
-import { MessageCircle, ArrowLeft } from 'lucide-react'
+'use client'
+
+import { useParams } from 'next/navigation'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { MessageCircle, ArrowLeft, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import type { Id } from '@/convex/_generated/dataModel'
 
-interface ConversationDetailPageProps {
-  params: Promise<{ slug: string; id: string }>
-}
+export default function ConversationDetailPage() {
+  const { slug, id } = useParams<{ slug: string; id: string }>()
 
-export default async function ConversationDetailPage({ params }: ConversationDetailPageProps) {
-  const { slug, id } = await params
-  const { client } = await requireClientMember(slug)
+  const conversation = useQuery(api.conversations.getById, {
+    slug,
+    conversationId: id as Id<"conversations">,
+  })
 
-  const conversation = await getConversationWithMessages(id, client.id)
-  if (!conversation) {
-    notFound()
+  const conversations = useQuery(api.conversations.listByClient, { slug })
+
+  // Messages update in real-time!
+  const messagesData = useQuery(api.messages.listByConversation, {
+    slug,
+    conversationId: id as Id<"conversations">,
+  })
+
+  if (conversation === undefined || conversations === undefined) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
-
-  const conversationsResult = await getConversations(client.id)
 
   return (
     <div className="flex flex-1 min-h-0 w-full">
@@ -29,12 +41,12 @@ export default async function ConversationDetailPage({ params }: ConversationDet
         </div>
         <div className="flex-1 overflow-auto">
           <div className="divide-y">
-            {conversationsResult.conversations.map((conv) => (
+            {(conversations ?? []).map((conv) => (
               <a
-                key={conv.id}
-                href={`/c/${slug}/conversations/${conv.id}`}
+                key={conv._id}
+                href={`/c/${slug}/conversations/${conv._id}`}
                 className={`flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors ${
-                  conv.id === id ? 'bg-muted' : ''
+                  conv._id === id ? 'bg-muted' : ''
                 }`}
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-medium shrink-0">
@@ -42,7 +54,7 @@ export default async function ConversationDetailPage({ params }: ConversationDet
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate text-sm">
-                    {conv.contact.firstName || 'Conversacion'}
+                    {conv.contact?.firstName || 'Conversacion'}
                   </p>
                 </div>
               </a>
@@ -61,14 +73,18 @@ export default async function ConversationDetailPage({ params }: ConversationDet
             </Link>
           </Button>
           <h2 className="font-semibold truncate">
-            {conversation.contact.firstName} {conversation.contact.lastName || ''}
+            {conversation.contact?.firstName} {conversation.contact?.lastName || ''}
           </h2>
         </div>
 
         {/* Messages */}
         <div className="flex-1 overflow-auto p-4">
           <div className="mx-auto max-w-2xl space-y-4">
-            {conversation.messages.length === 0 ? (
+            {messagesData === undefined ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : messagesData.messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <MessageCircle className="h-8 w-8 text-muted-foreground" />
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -76,22 +92,22 @@ export default async function ConversationDetailPage({ params }: ConversationDet
                 </p>
               </div>
             ) : (
-              conversation.messages.map((message) => (
+              messagesData.messages.map((message) => (
                 <div
-                  key={message.id}
+                  key={message._id}
                   className={`flex ${
-                    message.role === 'ASSISTANT' ? 'justify-end' : 'justify-start'
+                    message.role === 'assistant' ? 'justify-end' : 'justify-start'
                   }`}
                 >
                   <div
                     className={`max-w-[70%] rounded-lg px-4 py-2 ${
-                      message.role === 'ASSISTANT'
+                      message.role === 'assistant'
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted'
                     }`}
                   >
                     {message.parts.map((part) => (
-                      <p key={part.id} className="text-sm">
+                      <p key={part._id} className="text-sm">
                         {(part.content as Record<string, unknown>)?.text as string || ''}
                       </p>
                     ))}

@@ -35,7 +35,7 @@ export default function NewEvolutionServerPage() {
         <CardHeader>
           <CardTitle className="text-lg">Datos del servidor</CardTitle>
           <CardDescription>
-            Completa la información de conexión al servidor Evolution.
+            Completa la informacion de conexion al servidor Evolution.
           </CardDescription>
         </CardHeader>
         <CardContent>

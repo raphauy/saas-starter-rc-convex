@@ -16,7 +16,12 @@ import {
 import { UserAvatar } from './user-avatar'
 import { ThemeToggle } from '@/components/theme-toggle'
 import type { NavItem } from './navigation-config'
-import type { ClientBasic } from '@/services/user-service'
+interface ClientBasic {
+  _id: string
+  name: string
+  slug: string
+  image?: string | null
+}
 
 interface MobileNavigationProps {
   currentClient: ClientBasic

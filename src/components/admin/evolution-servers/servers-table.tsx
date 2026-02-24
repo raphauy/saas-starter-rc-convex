@@ -30,7 +30,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { MoreHorizontal, Pencil, Trash2, Power, Eye } from "lucide-react"
-import { deleteServerAction, toggleServerStatusAction } from "@/app/admin/evolution-servers/actions"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { toast } from "sonner"
 
 interface Server {
@@ -53,16 +55,18 @@ export function ServersTable({ servers }: ServersTableProps) {
   const [serverToDelete, setServerToDelete] = useState<Server | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
+  const removeServer = useMutation(api.evolutionServers.remove)
+  const updateServer = useMutation(api.evolutionServers.update)
+
   const handleDelete = async () => {
     if (!serverToDelete) return
 
     setIsDeleting(true)
-    const result = await deleteServerAction(serverToDelete.id)
-
-    if (result.success) {
+    try {
+      await removeServer({ serverId: serverToDelete.id as Id<"evolutionServers"> })
       toast.success("Servidor eliminado correctamente")
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al eliminar servidor")
     }
 
     setIsDeleting(false)
@@ -71,16 +75,18 @@ export function ServersTable({ servers }: ServersTableProps) {
   }
 
   const handleToggleStatus = async (server: Server) => {
-    const result = await toggleServerStatusAction(server.id, !server.isActive)
-
-    if (result.success) {
+    try {
+      await updateServer({
+        serverId: server.id as Id<"evolutionServers">,
+        isActive: !server.isActive,
+      })
       toast.success(
         server.isActive
           ? "Servidor desactivado correctamente"
           : "Servidor activado correctamente"
       )
-    } else {
-      toast.error(result.error)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al cambiar estado")
     }
   }
 
@@ -164,10 +170,10 @@ export function ServersTable({ servers }: ServersTableProps) {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar servidor?</AlertDialogTitle>
+            <AlertDialogTitle>Eliminar servidor?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción desactivará el servidor &quot;{serverToDelete?.name}&quot;.
-              Los clientes asociados perderán la conexión con Evolution API.
+              Esta accion desactivara el servidor &quot;{serverToDelete?.name}&quot;.
+              Los clientes asociados perderan la conexion con Evolution API.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

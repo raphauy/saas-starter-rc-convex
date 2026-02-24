@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import {
   Card,
   CardContent,
@@ -14,7 +16,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Building2, Shield, User, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { acceptClientInvitationAction } from "./actions"
 
 interface ClientInviteValidProps {
   invitation: {
@@ -34,65 +35,39 @@ interface ClientInviteValidProps {
     }
     expiresAt: Date
   }
-  userState: {
-    isAuthenticated: boolean
-    isCorrectUser: boolean
-    hasAccount: boolean
-    user: {
-      id: string
-      email: string
-      name?: string | null
-    } | null
-  }
-  session: {
-    user: {
-      id: string
-      email: string
-      name?: string | null
-    }
-  } | null
 }
 
 export function ClientInviteValid({
   invitation,
-  userState,
 }: ClientInviteValidProps) {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const acceptInvitation = useMutation(api.clientUserInvitations.accept)
 
   const formatDate = (date: Date) => {
     const diffInDays = Math.ceil(
       (new Date(date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
     )
     if (diffInDays <= 0) return "Expira hoy"
-    if (diffInDays === 1) return "Expira mañana"
-    return `Expira en ${diffInDays} días`
+    if (diffInDays === 1) return "Expira ma\u00f1ana"
+    return `Expira en ${diffInDays} d\u00edas`
   }
 
   const handleAccept = async () => {
-    if (!userState.user?.id) {
-      toast.error("Error: usuario no encontrado")
-      return
-    }
-
     setIsLoading(true)
 
     try {
-      const result = await acceptClientInvitationAction({
-        token: invitation.token,
-        userId: userState.user.id,
-      })
+      await acceptInvitation({ token: invitation.token })
 
-      if (result.success) {
-        toast.success(`Te has unido a ${invitation.client.name}`)
-        router.push(`/c/${invitation.client.slug}`)
-        router.refresh()
-      } else {
-        toast.error(result.error)
-      }
+      toast.success(`Te has unido a ${invitation.client.name}`)
+      router.push(`/c/${invitation.client.slug}`)
     } catch (error) {
       console.error("Error accepting invitation:", error)
-      toast.error("Error al aceptar la invitación")
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Error al aceptar la invitaci\u00f3n"
+      )
     } finally {
       setIsLoading(false)
     }
@@ -119,10 +94,10 @@ export function ClientInviteValid({
           )}
         </div>
         <CardTitle className="text-xl font-semibold">
-          Invitación a {invitation.client.name}
+          {"Invitaci\u00f3n a "}{invitation.client.name}
         </CardTitle>
         <CardDescription>
-          Has sido invitado a unirte como {roleLabel}
+          {"Has sido invitado a unirte como "}{roleLabel}
         </CardDescription>
       </CardHeader>
 
@@ -160,8 +135,8 @@ export function ClientInviteValid({
         <div>
           <p className="text-sm text-muted-foreground">
             {invitation.role === "admin"
-              ? "Como administrador podrás gestionar usuarios, contactos y configuración del equipo."
-              : "Como operador podrás gestionar contactos y conversaciones del equipo."}
+              ? "Como administrador podr\u00e1s gestionar usuarios, contactos y configuraci\u00f3n del equipo."
+              : "Como operador podr\u00e1s gestionar contactos y conversaciones del equipo."}
           </p>
         </div>
 
@@ -174,14 +149,14 @@ export function ClientInviteValid({
           ) : (
             <>
               <RoleIcon className="mr-2 h-4 w-4" />
-              Aceptar invitación
+              {"Aceptar invitaci\u00f3n"}
             </>
           )}
         </Button>
 
         <div className="text-center">
           <p className="text-xs text-muted-foreground">
-            Al aceptar esta invitación, tendrás acceso a {invitation.client.name}.
+            {"Al aceptar esta invitaci\u00f3n, tendr\u00e1s acceso a "}{invitation.client.name}.
           </p>
         </div>
       </CardContent>

@@ -4,6 +4,9 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,9 +24,7 @@ import {
   createClientSchema,
   type CreateClientInput,
 } from "@/lib/validations/client"
-import { createClientAction, updateClientAction } from "@/app/admin/clients/actions"
 import { ImageUpload } from "@/components/shared/image-upload"
-import { deleteImage } from "@/services/upload-service"
 import { generateSlug } from "@/lib/utils"
 
 interface EvolutionServer {
@@ -52,7 +53,9 @@ export function ClientForm({ mode, client, evolutionServers }: ClientFormProps) 
     client?.evolutionServerId || undefined
   )
   const [imageUrl, setImageUrl] = useState<string | null>(client?.image || null)
-  const [originalImageUrl] = useState<string | null>(client?.image || null)
+
+  const createClient = useMutation(api.clients.create)
+  const updateClient = useMutation(api.clients.update)
 
   const {
     register,
@@ -90,40 +93,36 @@ export function ClientForm({ mode, client, evolutionServers }: ClientFormProps) 
   const onSubmit = async (data: CreateClientInput) => {
     setIsSubmitting(true)
 
-    const formData = new FormData()
-    formData.append("name", data.name)
-    formData.append("slug", data.slug)
-    if (data.description) formData.append("description", data.description)
-    if (selectedServerId) formData.append("evolutionServerId", selectedServerId)
-
-    if (imageUrl) {
-      formData.append("image", imageUrl)
-    } else if (originalImageUrl && !imageUrl) {
-      formData.append("image", "")
-    }
-
-    let result
-
-    if (mode === "create") {
-      result = await createClientAction(formData)
-    } else if (client) {
-      result = await updateClientAction(client.id, formData)
-    }
-
-    setIsSubmitting(false)
-
-    if (result?.success) {
-      if (originalImageUrl && originalImageUrl !== imageUrl) {
-        await deleteImage(originalImageUrl)
+    try {
+      if (mode === "create") {
+        await createClient({
+          name: data.name,
+          slug: data.slug,
+          description: data.description || undefined,
+          image: imageUrl || undefined,
+          evolutionServerId: selectedServerId
+            ? (selectedServerId as Id<"evolutionServers">)
+            : undefined,
+        })
+        toast.success("Cliente creado correctamente")
+      } else if (client) {
+        await updateClient({
+          clientId: client.id as Id<"clients">,
+          name: data.name,
+          slug: data.slug,
+          description: data.description || undefined,
+          image: imageUrl ?? null,
+          evolutionServerId: selectedServerId
+            ? (selectedServerId as Id<"evolutionServers">)
+            : null,
+        })
+        toast.success("Cliente actualizado correctamente")
       }
-      toast.success(
-        mode === "create"
-          ? "Cliente creado correctamente"
-          : "Cliente actualizado correctamente"
-      )
       router.push("/admin/clients")
-    } else {
-      toast.error(result?.error || "Error al guardar cliente")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al guardar cliente")
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -179,14 +178,14 @@ export function ClientForm({ mode, client, evolutionServers }: ClientFormProps) 
 
       <div className="space-y-2">
         <Label htmlFor="description">
-          Descripción
+          Descripcion
           <span className="text-muted-foreground font-normal ml-2">
             (opcional)
           </span>
         </Label>
         <Textarea
           id="description"
-          placeholder="Descripción del cliente..."
+          placeholder="Descripcion del cliente..."
           rows={3}
           {...register("description")}
         />

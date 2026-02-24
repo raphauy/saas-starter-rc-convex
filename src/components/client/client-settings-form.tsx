@@ -4,6 +4,8 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -11,11 +13,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { updateClientSettingsAction } from "@/app/c/[slug]/settings/actions"
 
 const clientSettingsSchema = z.object({
-  name: z.string().min(1, "El nombre es requerido").max(100, "Máximo 100 caracteres"),
-  description: z.string().max(500, "Máximo 500 caracteres").optional(),
+  name: z.string().min(1, "El nombre es requerido").max(100, "Maximo 100 caracteres"),
+  description: z.string().max(500, "Maximo 500 caracteres").optional(),
 })
 
 type ClientSettingsInput = z.infer<typeof clientSettingsSchema>
@@ -32,6 +33,7 @@ interface ClientSettingsFormProps {
 
 export function ClientSettingsForm({ client }: ClientSettingsFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const updateSettings = useMutation(api.clients.updateSettings)
 
   const {
     register,
@@ -48,18 +50,17 @@ export function ClientSettingsForm({ client }: ClientSettingsFormProps) {
   const onSubmit = async (data: ClientSettingsInput) => {
     setIsSubmitting(true)
 
-    const formData = new FormData()
-    formData.append("name", data.name)
-    if (data.description) formData.append("description", data.description)
-
-    const result = await updateClientSettingsAction(client.id, client.slug, formData)
-
-    setIsSubmitting(false)
-
-    if (result.success) {
-      toast.success("Configuración actualizada correctamente")
-    } else {
-      toast.error(result.error || "Error al guardar configuración")
+    try {
+      await updateSettings({
+        slug: client.slug,
+        name: data.name,
+        description: data.description || undefined,
+      })
+      toast.success("Configuracion actualizada correctamente")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al guardar configuracion")
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -67,9 +68,9 @@ export function ClientSettingsForm({ client }: ClientSettingsFormProps) {
     <form onSubmit={handleSubmit(onSubmit)}>
       <Card>
         <CardHeader>
-          <CardTitle>Información del cliente</CardTitle>
+          <CardTitle>Informacion del cliente</CardTitle>
           <CardDescription>
-            Configura la información básica de tu organización
+            Configura la informacion basica de tu organizacion
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -108,14 +109,14 @@ export function ClientSettingsForm({ client }: ClientSettingsFormProps) {
 
           <div className="space-y-2">
             <Label htmlFor="description">
-              Descripción
+              Descripcion
               <span className="text-muted-foreground font-normal ml-2">
                 (opcional)
               </span>
             </Label>
             <Textarea
               id="description"
-              placeholder="Descripción del cliente..."
+              placeholder="Descripcion del cliente..."
               rows={3}
               {...register("description")}
             />

@@ -1,16 +1,13 @@
-import { requireClientMember } from '@/lib/client-auth'
-import { getConversations } from '@/services/conversation-service'
-import { MessageCircle } from 'lucide-react'
+'use client'
 
-interface ConversationsPageProps {
-  params: Promise<{ slug: string }>
-}
+import { useParams } from 'next/navigation'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { MessageCircle, Loader2 } from 'lucide-react'
 
-export default async function ConversationsPage({ params }: ConversationsPageProps) {
-  const { slug } = await params
-  const { client } = await requireClientMember(slug)
-
-  const conversationsResult = await getConversations(client.id)
+export default function ConversationsPage() {
+  const { slug } = useParams<{ slug: string }>()
+  const conversations = useQuery(api.conversations.listByClient, { slug })
 
   return (
     <div className="flex flex-1 min-h-0 w-full">
@@ -20,7 +17,11 @@ export default async function ConversationsPage({ params }: ConversationsPagePro
           <h1 className="text-lg font-semibold">Conversaciones</h1>
         </div>
         <div className="flex-1 overflow-auto">
-          {conversationsResult.conversations.length === 0 ? (
+          {conversations === undefined ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : conversations.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center px-4">
               <MessageCircle className="h-8 w-8 text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">
@@ -29,10 +30,10 @@ export default async function ConversationsPage({ params }: ConversationsPagePro
             </div>
           ) : (
             <div className="divide-y">
-              {conversationsResult.conversations.map((conv) => (
+              {conversations.map((conv) => (
                 <a
-                  key={conv.id}
-                  href={`/c/${slug}/conversations/${conv.id}`}
+                  key={conv._id}
+                  href={`/c/${slug}/conversations/${conv._id}`}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-medium shrink-0">
@@ -40,7 +41,7 @@ export default async function ConversationsPage({ params }: ConversationsPagePro
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate text-sm">
-                      {conv.contact.firstName || 'Conversacion'}
+                      {conv.contact?.firstName || 'Conversacion'}
                     </p>
                   </div>
                 </a>

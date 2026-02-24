@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { signOut } from 'next-auth/react'
+import { useAuthActions } from '@convex-dev/auth/react'
 
 const navItems = [
   {
@@ -77,6 +77,7 @@ interface AdminSidebarClientProps {
 
 export function AdminSidebarClient({ user, recentClients }: AdminSidebarClientProps) {
   const pathname = usePathname()
+  const { signOut } = useAuthActions()
 
   const getInitials = (name: string) => {
     return name
@@ -186,7 +187,7 @@ export function AdminSidebarClient({ user, recentClients }: AdminSidebarClientPr
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => signOut({ callbackUrl: '/login' })}
+                  onClick={() => void signOut()}
                   className="cursor-pointer text-destructive focus:text-destructive"
                 >
                   Cerrar sesión

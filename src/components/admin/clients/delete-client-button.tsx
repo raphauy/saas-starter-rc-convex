@@ -2,6 +2,9 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
+import { useMutation } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { Id } from '@/convex/_generated/dataModel'
 import { Trash2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,7 +19,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { deleteClientAction } from '@/app/admin/clients/actions'
 
 interface DeleteClientButtonProps {
   clientId: string
@@ -33,23 +35,19 @@ export function DeleteClientButton({
   const [open, setOpen] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
 
+  const removeClient = useMutation(api.clients.remove)
+
   const canDelete = contactsCount === 0
 
   const handleDelete = async () => {
     setIsDeleting(true)
 
     try {
-      const result = await deleteClientAction(clientId)
-
-      if (result.success) {
-        toast.success(result.message || 'Cliente eliminado')
-        router.push('/admin/clients')
-      } else {
-        toast.error(result.error || 'Error al eliminar')
-        setOpen(false)
-      }
-    } catch {
-      toast.error('Error inesperado')
+      await removeClient({ clientId: clientId as Id<"clients"> })
+      toast.success(`Cliente "${clientName}" eliminado`)
+      router.push('/admin/clients')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Error al eliminar')
       setOpen(false)
     } finally {
       setIsDeleting(false)
@@ -70,8 +68,8 @@ export function DeleteClientButton({
           <AlertDialogDescription>
             {canDelete ? (
               <>
-                ¿Estás seguro de que deseas eliminar el cliente{' '}
-                <strong>{clientName}</strong>? Esta acción eliminará todos sus
+                Estas seguro de que deseas eliminar el cliente{' '}
+                <strong>{clientName}</strong>? Esta accion eliminara todos sus
                 datos y no se puede deshacer.
               </>
             ) : (

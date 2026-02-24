@@ -1,6 +1,8 @@
+'use client'
+
 import Link from 'next/link'
-import { auth } from '@/lib/auth'
-import { getUserRoleAndFirstClient } from '@/services/user-service'
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'
 import {
@@ -11,30 +13,13 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 
-export default async function Home() {
-  let session = null
-  try {
-    session = await auth()
-  } catch {
-    // If JWT error (corrupt cookie), ignore and show as unauthenticated
-  }
+export default function Home() {
+  const currentUser = useQuery(api.users.currentUser)
+  const redirectUrl = useQuery(api.users.getRedirectAfterLogin)
 
-  let userRole: string | undefined = session?.user?.role
-  let firstClientSlug: string | null = null
-
-  if (session?.user?.id) {
-    const result = await getUserRoleAndFirstClient(session.user.id)
-    userRole = result.role || undefined
-    firstClientSlug = result.firstClientSlug
-  }
-
-  const dashboardUrl = userRole === 'superadmin'
-    ? '/admin'
-    : firstClientSlug
-      ? `/c/${firstClientSlug}`
-      : '/login'
-
-  const appName = process.env.APP_NAME || 'SaaS App'
+  const isAuthenticated = currentUser !== null && currentUser !== undefined
+  const dashboardUrl = redirectUrl ?? '/login'
+  const appName = process.env.NEXT_PUBLIC_APP_NAME || 'SaaS App'
 
   return (
     <div className="bg-background relative min-h-screen overflow-hidden">
@@ -52,7 +37,7 @@ export default async function Home() {
           </div>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            {session?.user ? (
+            {isAuthenticated ? (
               <Button asChild>
                 <Link href={dashboardUrl}>
                   Ir al Panel
@@ -62,7 +47,7 @@ export default async function Home() {
             ) : (
               <Button asChild>
                 <Link href="/login">
-                  Iniciar sesión
+                  {"Iniciar sesi\u00f3n"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -83,18 +68,17 @@ export default async function Home() {
               de forma inteligente
             </h1>
             <p className="text-muted-foreground mx-auto mb-10 max-w-2xl text-lg md:text-xl">
-              Una plataforma multi-tenant que centraliza la gestión de contactos,
-              automatiza las comunicaciones y optimiza la interacción con tus clientes.
+              {"Una plataforma multi-tenant que centraliza la gesti\u00f3n de contactos, automatiza las comunicaciones y optimiza la interacci\u00f3n con tus clientes."}
             </p>
             <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Button size="lg" className="h-12 px-8 text-base" asChild>
-                <Link href={session?.user ? dashboardUrl : '/login'}>
-                  {session?.user ? 'Ir al Panel' : 'Comenzar'}
+                <Link href={isAuthenticated ? dashboardUrl : '/login'}>
+                  {isAuthenticated ? 'Ir al Panel' : 'Comenzar'}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" className="h-12 px-8 text-base" asChild>
-                <a href="#features">Ver características</a>
+                <a href="#features">{"Ver caracter\u00edsticas"}</a>
               </Button>
             </div>
           </div>
@@ -108,16 +92,15 @@ export default async function Home() {
                 Todo lo que necesitas para gestionar tus clientes
               </h2>
               <p className="text-muted-foreground mx-auto max-w-2xl">
-                Un conjunto completo de herramientas para centralizar, automatizar y optimizar
-                tus comunicaciones de WhatsApp.
+                {"Un conjunto completo de herramientas para centralizar, automatizar y optimizar tus comunicaciones de WhatsApp."}
               </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               <FeatureCard
                 icon={Users}
-                title="Gestión de Contactos"
-                description="Organiza y segmenta tus contactos. Almacena datos relevantes y mantén el seguimiento de tus relaciones con clientes."
+                title="Gesti\u00f3n de Contactos"
+                description="Organiza y segmenta tus contactos. Almacena datos relevantes y mant\u00e9n el seguimiento de tus relaciones con clientes."
               />
               <FeatureCard
                 icon={MessageSquare}
@@ -127,7 +110,7 @@ export default async function Home() {
               <FeatureCard
                 icon={Zap}
                 title="Arquitectura Multi-tenant"
-                description="Gestiona múltiples clientes y equipos con control de acceso basado en roles y datos aislados."
+                description="Gestiona m\u00faltiples clientes y equipos con control de acceso basado en roles y datos aislados."
               />
             </div>
           </div>
@@ -137,7 +120,7 @@ export default async function Home() {
         <section className="py-24">
           <div className="mx-auto max-w-6xl px-6">
             <div className="mb-16 text-center">
-              <h2 className="mb-4 text-3xl font-bold tracking-tight md:text-4xl">Cómo funciona</h2>
+              <h2 className="mb-4 text-3xl font-bold tracking-tight md:text-4xl">{"C\u00f3mo funciona"}</h2>
               <p className="text-muted-foreground mx-auto max-w-2xl">
                 Conecta tu WhatsApp y comienza a gestionar tus comunicaciones en minutos.
               </p>
@@ -147,17 +130,17 @@ export default async function Home() {
               <StepCard
                 number="01"
                 title="Conecta WhatsApp"
-                description="Escanea el código QR para vincular tu número de WhatsApp con la plataforma."
+                description="Escanea el c\u00f3digo QR para vincular tu n\u00famero de WhatsApp con la plataforma."
               />
               <StepCard
                 number="02"
                 title="Importa contactos"
-                description="Carga tu base de datos de contactos y organízalos para tu negocio."
+                description="Carga tu base de datos de contactos y organ\u00edzalos para tu negocio."
               />
               <StepCard
                 number="03"
                 title="Comunica y crece"
-                description="Envía mensajes, haz seguimiento de conversaciones y haz crecer tus relaciones con clientes."
+                description="Env\u00eda mensajes, haz seguimiento de conversaciones y haz crecer tus relaciones con clientes."
               />
             </div>
           </div>
@@ -168,14 +151,14 @@ export default async function Home() {
           <div className="mx-auto max-w-6xl px-6 text-center">
             <div className="mx-auto max-w-2xl">
               <h2 className="mb-4 text-3xl font-bold tracking-tight md:text-4xl">
-                ¿Listo para optimizar tu comunicación?
+                {"\u00bfListo para optimizar tu comunicaci\u00f3n?"}
               </h2>
               <p className="text-muted-foreground mb-8">
                 Comienza a gestionar tus contactos de WhatsApp de forma profesional hoy.
               </p>
               <Button size="lg" className="h-12 px-8 text-base" asChild>
-                <Link href={session?.user ? dashboardUrl : '/login'}>
-                  {session?.user ? 'Ir al Panel' : 'Acceder a la plataforma'}
+                <Link href={isAuthenticated ? dashboardUrl : '/login'}>
+                  {isAuthenticated ? 'Ir al Panel' : 'Acceder a la plataforma'}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>

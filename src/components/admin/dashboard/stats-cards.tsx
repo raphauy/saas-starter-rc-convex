@@ -1,6 +1,18 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Building2, MessageSquare, Server, Users } from "lucide-react"
-import type { DashboardStats, MessageStats } from "@/services/admin-stats-service"
+interface DashboardStats {
+  clientCount: number
+  evolutionServerCount: number
+  activeEvolutionServerCount: number
+  userCount: number
+}
+
+interface MessageStats {
+  today: number
+  thisWeek: number
+  thisMonth: number
+  total: number
+}
 
 interface StatsCardsProps {
   stats: DashboardStats

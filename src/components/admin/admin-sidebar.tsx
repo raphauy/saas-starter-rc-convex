@@ -1,17 +1,26 @@
-import { auth } from '@/lib/auth'
-import { getRecentClients } from '@/services/client-service'
+'use client'
+
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 import { AdminSidebarClient } from './admin-sidebar-client'
 
-export async function AdminSidebar() {
-  const session = await auth()
-  const recentClients = await getRecentClients(10)
+export function AdminSidebar() {
+  const user = useQuery(api.users.currentUser)
+  const clients = useQuery(api.clients.list)
+
+  const recentClients = (clients ?? []).slice(0, 10).map((c) => ({
+    id: c._id,
+    name: c.name,
+    slug: c.slug,
+    image: c.image ?? null,
+  }))
 
   return (
     <AdminSidebarClient
       user={{
-        name: session?.user?.name ?? 'Admin',
-        email: session?.user?.email ?? '',
-        image: session?.user?.image ?? undefined,
+        name: user?.name ?? 'Admin',
+        email: user?.email ?? '',
+        image: user?.image ?? undefined,
       }}
       recentClients={recentClients}
     />

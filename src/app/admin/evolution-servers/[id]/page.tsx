@@ -1,22 +1,35 @@
+'use client'
+
+import { useParams } from "next/navigation"
 import Link from "next/link"
-import { notFound } from "next/navigation"
-import { ChevronLeft, Pencil } from "lucide-react"
+import { ChevronLeft, Pencil, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { getEvolutionServerById } from "@/services/evolution-server-service"
-import { TestConnectionButton } from "@/components/admin/evolution-servers/test-connection-button"
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { Id } from '@/convex/_generated/dataModel'
 
-interface PageProps {
-  params: Promise<{ id: string }>
-}
+export default function EvolutionServerDetailPage() {
+  const params = useParams()
+  const id = params.id as Id<"evolutionServers">
 
-export default async function EvolutionServerDetailPage({ params }: PageProps) {
-  const { id } = await params
-  const server = await getEvolutionServerById(id)
+  const server = useQuery(api.evolutionServers.getById, { serverId: id })
 
-  if (!server) {
-    notFound()
+  if (server === undefined) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (server === null) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Servidor no encontrado</p>
+      </div>
+    )
   }
 
   return (
@@ -39,9 +52,8 @@ export default async function EvolutionServerDetailPage({ params }: PageProps) {
           </div>
         </div>
         <div className="flex gap-2">
-          <TestConnectionButton serverId={server.id} />
           <Button asChild>
-            <Link href={`/admin/evolution-servers/${server.id}/edit`}>
+            <Link href={`/admin/evolution-servers/${server._id}/edit`}>
               <Pencil className="mr-2 h-4 w-4" />
               Editar
             </Link>
@@ -52,8 +64,8 @@ export default async function EvolutionServerDetailPage({ params }: PageProps) {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Información del Servidor</CardTitle>
-            <CardDescription>Configuración actual del servidor</CardDescription>
+            <CardTitle>Informacion del Servidor</CardTitle>
+            <CardDescription>Configuracion actual del servidor</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -66,12 +78,12 @@ export default async function EvolutionServerDetailPage({ params }: PageProps) {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">API Key</p>
-              <p className="font-medium font-mono">••••••••••••••••</p>
+              <p className="font-medium font-mono">????????????????</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Creado</p>
               <p className="font-medium">
-                {server.createdAt.toLocaleDateString("es-ES", {
+                {new Date(server._creationTime).toLocaleDateString("es-ES", {
                   year: "numeric",
                   month: "long",
                   day: "numeric",
@@ -83,7 +95,7 @@ export default async function EvolutionServerDetailPage({ params }: PageProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Estadísticas</CardTitle>
+            <CardTitle>Estadisticas</CardTitle>
             <CardDescription>Uso del servidor</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

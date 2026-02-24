@@ -1,5 +1,7 @@
+'use client'
+
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -10,10 +12,27 @@ import {
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { ClientForm } from "@/components/admin/clients/client-form"
-import { getEvolutionServers } from "@/services/evolution-server-service"
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 
-export default async function NewClientPage() {
-  const servers = await getEvolutionServers(false)
+export default function NewClientPage() {
+  const servers = useQuery(api.evolutionServers.list, { includeInactive: false })
+
+  if (!servers) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    )
+  }
+
+  const mappedServers = servers.map((s) => ({
+    id: s._id,
+    name: s.name,
+    isActive: s.isActive,
+  }))
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -36,13 +55,13 @@ export default async function NewClientPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Información del cliente</CardTitle>
+          <CardTitle className="text-lg">Informacion del cliente</CardTitle>
           <CardDescription>
             Completa los datos del nuevo cliente
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ClientForm mode="create" evolutionServers={servers} />
+          <ClientForm mode="create" evolutionServers={mappedServers} />
         </CardContent>
       </Card>
     </div>

@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useQuery, useMutation } from 'convex/react'
+import { api } from '@/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,14 +15,13 @@ import {
   messageDelaySchema,
   type MessageDelayInput,
 } from '@/lib/validations/system-config'
-import {
-  getMessageDelayAction,
-  updateMessageDelayAction,
-} from '@/app/admin/settings/actions'
 
 export function MessageDelayForm() {
-  const [isPending, startTransition] = useTransition()
-  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const configData = useQuery(api.systemConfig.get, { key: 'messageDelay' })
+  const setConfig = useMutation(api.systemConfig.set)
+
+  const config = configData as { minSeconds: number; maxSeconds: number } | null
 
   const {
     register,
@@ -31,39 +32,33 @@ export function MessageDelayForm() {
   } = useForm<MessageDelayInput>({
     resolver: zodResolver(messageDelaySchema),
     defaultValues: {
-      minSeconds: 60,
-      maxSeconds: 120,
+      minSeconds: config?.minSeconds ?? 60,
+      maxSeconds: config?.maxSeconds ?? 120,
     },
+    values: config ? {
+      minSeconds: config.minSeconds,
+      maxSeconds: config.maxSeconds,
+    } : undefined,
   })
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const minSeconds = watch('minSeconds')
   const maxSeconds = watch('maxSeconds')
 
-  useEffect(() => {
-    async function loadConfig() {
-      const result = await getMessageDelayAction()
-      if (result.success && result.data) {
-        reset(result.data)
-      }
-      setIsLoading(false)
+  const onSubmit = async (data: MessageDelayInput) => {
+    setIsSubmitting(true)
+    try {
+      await setConfig({ key: 'messageDelay', value: data })
+      toast.success('Configuracion guardada')
+      reset(data)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Error')
+    } finally {
+      setIsSubmitting(false)
     }
-    loadConfig()
-  }, [reset])
-
-  const onSubmit = (data: MessageDelayInput) => {
-    startTransition(async () => {
-      const result = await updateMessageDelayAction(data)
-      if (result.success) {
-        toast.success('Configuración guardada')
-        reset(data)
-      } else {
-        toast.error(result.error)
-      }
-    })
   }
 
-  if (isLoading) {
+  if (configData === undefined) {
     return (
       <div className="flex items-center justify-center py-8">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -75,7 +70,7 @@ export function MessageDelayForm() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="minSeconds">Mínimo (segundos)</Label>
+          <Label htmlFor="minSeconds">Minimo (segundos)</Label>
           <Input
             id="minSeconds"
             type="number"
@@ -89,7 +84,7 @@ export function MessageDelayForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="maxSeconds">Máximo (segundos)</Label>
+          <Label htmlFor="maxSeconds">Maximo (segundos)</Label>
           <Input
             id="maxSeconds"
             type="number"
@@ -104,13 +99,13 @@ export function MessageDelayForm() {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Cada mensaje se enviará con un delay aleatorio entre{' '}
+        Cada mensaje se enviara con un delay aleatorio entre{' '}
         <span className="font-medium">{minSeconds}</span> y{' '}
         <span className="font-medium">{maxSeconds}</span> segundos respecto al anterior.
       </p>
 
-      <Button type="submit" disabled={isPending || !isDirty}>
-        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      <Button type="submit" disabled={isSubmitting || !isDirty}>
+        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Guardar cambios
       </Button>
     </form>

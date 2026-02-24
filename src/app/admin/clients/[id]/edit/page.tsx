@@ -1,6 +1,8 @@
+'use client'
+
+import { useParams } from "next/navigation"
 import Link from "next/link"
-import { notFound } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -10,30 +12,47 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { getClientById } from "@/services/client-service"
-import { getEvolutionServers } from "@/services/evolution-server-service"
 import { ClientForm } from "@/components/admin/clients/client-form"
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { Id } from '@/convex/_generated/dataModel'
 
-interface PageProps {
-  params: Promise<{ id: string }>
-}
+export default function EditClientPage() {
+  const params = useParams()
+  const id = params.id as Id<"clients">
 
-export default async function EditClientPage({ params }: PageProps) {
-  const { id } = await params
-  const [client, servers] = await Promise.all([
-    getClientById(id),
-    getEvolutionServers(false),
-  ])
+  const client = useQuery(api.clients.getById, { clientId: id })
+  const servers = useQuery(api.evolutionServers.list, { includeInactive: false })
 
-  if (!client) {
-    notFound()
+  if (client === undefined || servers === undefined) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    )
   }
+
+  if (client === null) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Cliente no encontrado</p>
+      </div>
+    )
+  }
+
+  const mappedServers = servers.map((s) => ({
+    id: s._id,
+    name: s.name,
+    isActive: s.isActive,
+  }))
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <Button variant="ghost" size="sm" asChild className="mb-6 -ml-2">
-          <Link href={`/admin/clients/${client.id}`}>
+          <Link href={`/admin/clients/${client._id}`}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Volver al cliente
           </Link>
@@ -50,7 +69,7 @@ export default async function EditClientPage({ params }: PageProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Información del cliente</CardTitle>
+          <CardTitle className="text-lg">Informacion del cliente</CardTitle>
           <CardDescription>
             Actualiza los datos del cliente
           </CardDescription>
@@ -59,14 +78,14 @@ export default async function EditClientPage({ params }: PageProps) {
           <ClientForm
             mode="edit"
             client={{
-              id: client.id,
+              id: client._id,
               name: client.name,
               slug: client.slug,
-              description: client.description,
-              image: client.image,
-              evolutionServerId: client.evolutionServerId,
+              description: client.description ?? null,
+              image: client.image ?? null,
+              evolutionServerId: client.evolutionServerId ?? null,
             }}
-            evolutionServers={servers}
+            evolutionServers={mappedServers}
           />
         </CardContent>
       </Card>

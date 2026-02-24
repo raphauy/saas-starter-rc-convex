@@ -1,6 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react"
-import type { WhatsappAlert } from "@/services/admin-stats-service"
+interface WhatsappAlert {
+  id: string
+  type: "warning" | "error" | "info"
+  serverName: string
+  clientName: string
+  message: string
+}
 
 interface WhatsappAlertsProps {
   alerts: WhatsappAlert[]

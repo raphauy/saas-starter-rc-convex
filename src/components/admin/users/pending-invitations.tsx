@@ -27,8 +27,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { MoreHorizontal, Mail, X, Clock } from "lucide-react"
-import { cancelInvitationAction, resendInvitationAction } from "@/app/admin/users/actions"
+import { MoreHorizontal, X, Clock } from "lucide-react"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
+import { Id } from "@/convex/_generated/dataModel"
 import { toast } from "sonner"
 import { formatDistanceToNow } from "date-fns"
 import { es } from "date-fns/locale"
@@ -54,36 +56,23 @@ export function PendingInvitations({ invitations }: PendingInvitationsProps) {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [invitationToCancel, setInvitationToCancel] = useState<Invitation | null>(null)
   const [isCanceling, setIsCanceling] = useState(false)
-  const [isResending, setIsResending] = useState<string | null>(null)
+
+  const removeInvitation = useMutation(api.invitations.remove)
 
   const handleCancel = async () => {
     if (!invitationToCancel) return
 
     setIsCanceling(true)
-    const result = await cancelInvitationAction(invitationToCancel.id)
-
-    if (result.success) {
-      toast.success("Invitación cancelada")
-    } else {
-      toast.error(result.error)
+    try {
+      await removeInvitation({ invitationId: invitationToCancel.id as Id<"superadminInvitations"> })
+      toast.success("Invitacion cancelada")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error")
     }
 
     setIsCanceling(false)
     setCancelDialogOpen(false)
     setInvitationToCancel(null)
-  }
-
-  const handleResend = async (invitation: Invitation) => {
-    setIsResending(invitation.id)
-    const result = await resendInvitationAction(invitation.id)
-
-    if (result.success) {
-      toast.success("Invitación reenviada")
-    } else {
-      toast.error(result.error)
-    }
-
-    setIsResending(null)
   }
 
   const getDaysUntilExpiry = (expiresAt: Date) => {
@@ -140,8 +129,8 @@ export function PendingInvitations({ invitations }: PendingInvitationsProps) {
                     {daysLeft <= 0
                       ? "Expira hoy"
                       : daysLeft === 1
-                        ? "Expira mañana"
-                        : `En ${daysLeft} días`}
+                        ? "Expira manana"
+                        : `En ${daysLeft} dias`}
                   </span>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
@@ -160,15 +149,6 @@ export function PendingInvitations({ invitations }: PendingInvitationsProps) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
-                        disabled={isResending === invitation.id}
-                        onClick={() => handleResend(invitation)}
-                      >
-                        <Mail className="mr-2 h-4 w-4" />
-                        {isResending === invitation.id
-                          ? "Reenviando..."
-                          : "Reenviar invitación"}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
                         className="text-destructive"
                         onClick={() => {
                           setInvitationToCancel(invitation)
@@ -176,7 +156,7 @@ export function PendingInvitations({ invitations }: PendingInvitationsProps) {
                         }}
                       >
                         <X className="mr-2 h-4 w-4" />
-                        Cancelar invitación
+                        Cancelar invitacion
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -190,11 +170,11 @@ export function PendingInvitations({ invitations }: PendingInvitationsProps) {
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar invitación</AlertDialogTitle>
+            <AlertDialogTitle>Cancelar invitacion</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción cancelará la invitación enviada a{" "}
+              Esta accion cancelara la invitacion enviada a{" "}
               <strong>{invitationToCancel?.email}</strong>. El usuario ya no
-              podrá usar el enlace de invitación.
+              podra usar el enlace de invitacion.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -204,7 +184,7 @@ export function PendingInvitations({ invitations }: PendingInvitationsProps) {
               disabled={isCanceling}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isCanceling ? "Cancelando..." : "Cancelar invitación"}
+              {isCanceling ? "Cancelando..." : "Cancelar invitacion"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

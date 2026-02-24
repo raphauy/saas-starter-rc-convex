@@ -1,5 +1,7 @@
+'use client'
+
+import { useParams } from "next/navigation"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -9,20 +11,34 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft } from "lucide-react"
-import { getUserById } from "@/services/user-service"
+import { ArrowLeft, Loader2 } from "lucide-react"
+import { useQuery } from 'convex/react'
+import { api } from '@/convex/_generated/api'
+import { Id } from '@/convex/_generated/dataModel'
 import { UserForm } from "@/components/admin/users/user-form"
 
-interface EditUserPageProps {
-  params: Promise<{ id: string }>
-}
+export default function EditUserPage() {
+  const params = useParams()
+  const id = params.id as Id<"users">
 
-export default async function EditUserPage({ params }: EditUserPageProps) {
-  const { id } = await params
-  const user = await getUserById(id)
+  const user = useQuery(api.users.getById, { userId: id })
 
-  if (!user) {
-    notFound()
+  if (user === undefined) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    )
+  }
+
+  if (user === null) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Usuario no encontrado</p>
+      </div>
+    )
   }
 
   return (
@@ -46,18 +62,18 @@ export default async function EditUserPage({ params }: EditUserPageProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Información del usuario</CardTitle>
+          <CardTitle className="text-lg">Informacion del usuario</CardTitle>
           <CardDescription>
-            Actualiza los datos básicos del usuario
+            Actualiza los datos basicos del usuario
           </CardDescription>
         </CardHeader>
         <CardContent>
           <UserForm
             mode="edit"
             user={{
-              id: user.id,
-              email: user.email,
-              name: user.name,
+              id: user._id,
+              email: user.email ?? '',
+              name: user.name ?? null,
             }}
           />
         </CardContent>
